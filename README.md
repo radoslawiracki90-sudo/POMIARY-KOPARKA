@@ -1,6 +1,8 @@
 # POMIARY-KOPARKA • od tego zacznij
 
-Trzy powiązane tematy z jednej rozmowy. Ostatni otwarty temat to **ręczny odbiornik HDD do posiadanej sondy Echo 50**. Wersją odniesienia koparki jest **TB216 3D 4.9.16**. To opracowanie przebiegu rozmowy i plików, bez pełnego stenogramu i wszystkich zdjęć z czatu.
+[**Aktualny stan i następny krok**](dokumentacja/STAN.md) • [Instrukcje dla Codex](AGENTS.md)
+
+Trzy powiązane tematy z jednej rozmowy. Wersją odniesienia koparki jest **TB216 3D 4.9.16**. To opracowanie przebiegu rozmowy i plików, bez pełnego stenogramu i wszystkich zdjęć z czatu.
 
 | Temat | Stan | Gdzie zajrzeć |
 |---|---|---|

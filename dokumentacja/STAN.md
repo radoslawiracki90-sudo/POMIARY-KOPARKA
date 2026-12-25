@@ -1,0 +1,13 @@
+# Gdzie skończyliśmy
+
+**Najbliższy krok • [HDD](HDD.md)**
+Właściciel ma Mag 9 i sondę Echo 50. Podał 12 kHz. Szukamy gotowego odbiornika USB w jednej obudowie, bez lutowania, do 500 zł na próbę. Przed zakupem potwierdzić czułość przy 12 kHz, dostęp do surowych próbek i koszt całego toru. Najpierw test w powietrzu. Zasięg 3 m pozostaje celem do sprawdzenia.
+
+**[Koparka](TB216.md) i [testy](PROBY.md)**
+TB216 3D 4.9.16 jest punktem odniesienia. Użytkownik potwierdził działanie na tablecie w poziomie z jednym czujnikiem BLE. Dokładność na maszynie wymaga pomiarów. RTK jest symulowane. Szukamy odbiornika dwuantenowego do 1500 zł z antenami przy koniku.
+
+**[Kamery 3D](KAMERY.md)**
+Etap koncepcji widoku wokół pojazdu. Do prób dostępny jest komputer z RTX 3060.
+
+**Ostatnia zmiana**
+Dodano instrukcję zapisu postępów w GitHub. Aplikacja bez zmian. W sesji tworzenia instrukcji GitHub działał, PyPI zwróciło HTTP 200, a pośrednik dwukrotnie odmówił połączenia z HobbyDrone (CONNECT 403). Kolejna sesja powinna sprawdzić dostęp ponownie.
