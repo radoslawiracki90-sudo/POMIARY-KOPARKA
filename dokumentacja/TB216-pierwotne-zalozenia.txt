@@ -1,0 +1,649 @@
+PROJEKT SYSTEMU POMIAROWEGO DO MINIKOPARKI TAKEUCHI TB216
+Chcę, abyś został moim głównym programistą i doradcą technicznym przy tworzeniu własnego systemu wspomagania operatora minikoparki. Projekt był już szczegółowo omawiany z innym agentem. Poniżej przekazuję wszystkie dotychczasowe ustalenia, założenia techniczne i plany rozwoju.
+
+Chcę rozwijać ten projekt etapami, docelowo do poziomu profesjonalnej aplikacji, którą będę wykorzystywał podczas rzeczywistych prac ziemnych.
+1. Cel projektu
+Posiadam minikoparkę Takeuchi TB216. Wykonuję głównie wykopy liniowe pod instalacje wodociągowe, gazowe, kanalizacyjne i inne instalacje podziemne.
+
+Chcę stworzyć własny system pomiarowy przypominający rozwiązania stosowane w profesjonalnych systemach sterowania i wspomagania maszyn budowlanych, np. STRATUM.
+
+System ma umożliwiać:
+- Pomiar aktualnej głębokości kopania.
+- Ustawienie wymaganej głębokości wykopu.
+- Zerowanie poziomu terenu za pomocą łyżki.
+- Informowanie operatora, ile centymetrów należy jeszcze wykopać.
+- Informowanie o przekroczeniu zadanej głębokości.
+- Wizualizację rzeczywistego położenia ramion i łyżki.
+- Uwzględnianie pochylenia koparki.
+- Wyznaczanie wirtualnej osi wykopu za pomocą GPS RTK.
+- Kontrolowanie odchylenia od osi wykopu.
+- Określanie pozycji na zaplanowanej trasie.
+- Zapisywanie projektów i powrót do nich po kilku dniach.
+System będzie wyłącznie wspomagał operatora. Na obecnym etapie nie przewiduję automatycznego sterowania hydrauliką koparki.
+2. Docelowa konfiguracja sprzętowa
+Element	Liczba	Przeznaczenie
+Czujnik kąta IMU nr 1	1	Wysięgnik główny
+Czujnik kąta IMU nr 2	1	Krótkie ramię
+Czujnik kąta IMU nr 3	1	Łyżka lub szybkozłącze
+Czujnik kąta IMU nr 4	1	Nadwozie koparki
+Odbiornik GNSS RTK	1	Wyznaczanie osi wykopu i pozycjonowanie
+Tablet Android	1	Obliczenia, komunikacja i wizualizacja
+Obudowy ochronne	4	Zabezpieczenie czujników
+Wszystkie urządzenia mają komunikować się bezprzewodowo.
+
+Nie chcę prowadzić przewodów elektrycznych po ramionach koparki.
+3. Zakupiony czujnik do pierwszych testów
+Kupiłem jedną sztukę czujnika WITMOTION WT9011DCL Bluetooth 5.0 za około 260 zł.
+
+Link do zakupionego czujnika:
+
+https://allegro.pl/produkt/czujnik-witmotion-wt9011dcl-7da90690-3705-4f1c-825e-c6e70093a948?offerId=19078528560
+
+Model producenta odpowiadający opisowi aukcji to najprawdopodobniej WT9011DCL-BT50. Dokładne oznaczenie i wersję oprogramowania należy potwierdzić po otrzymaniu urządzenia.
+Parametry czujnika
+- Bluetooth 5.0 BLE.
+- Wbudowany akumulator.
+- Ładowanie USB-C.
+- Akcelerometr trójosiowy.
+- Żyroskop trójosiowy.
+- Magnetometr trójosiowy.
+- Wbudowany procesor obliczający orientację.
+- Wbudowane algorytmy filtracji i fuzji danych.
+- Odczyt Roll, Pitch, Yaw.
+- Deklarowana dokładność nachylenia 0,2°.
+- Rozdzielczość około 0,0055°.
+- Deklarowana częstotliwość danych do 200 Hz, do weryfikacji dla transmisji BLE.
+- Zakres osi X i Z ±180°.
+- Zakres osi Y ±90°.
+- Deklarowany zasięg Bluetooth do 50 m w otwartej przestrzeni.
+Nie mamy potwierdzonej dokładności dynamicznej podczas pracy na koparce.
+
+Nie mamy również potwierdzonej odporności urządzenia na wodę i długotrwałe drgania.
+
+Producent posiada dokumentację komunikacji Bluetooth oraz przykładowe rozwiązania programistyczne dla Androida.
+
+Oficjalne materiały:
+
+https://www.wit-motion.com/
+
+https://witmotion-sensor.com/
+
+https://github.com/WITMOTION
+
+https://github.com/WITMOTION/WitBluetooth_BWT901BLE5_0
+
+Przed rozpoczęciem implementacji należy zweryfikować zgodność dokumentacji i kodu z konkretnym zakupionym modelem.
+Ważne
+Nie potrzebujemy dodatkowego Arduino, ESP32, zewnętrznego modułu Bluetooth ani dodatkowej płytki sterującej do podstawowego działania tego czujnika.
+
+Czujnik jest gotowym urządzeniem, które powinno przekazywać dane bezpośrednio do aplikacji na Androidzie.
+
+Cała geometria koparki, kalibracja montażowa, obliczenia głębokości i wizualizacja będą realizowane w naszej aplikacji.
+4. Usypianie i wybudzanie czujników
+Bardzo ważnym założeniem jest wygoda użytkowania.
+
+Nie chcę codziennie chodzić po koparce i ręcznie uruchamiać czterech czujników.
+
+W dokumentacji WT9011DCL-BT50 znaleźliśmy informacje o następującym zachowaniu:
+- Po uruchomieniu czujnik oczekuje na połączenie Bluetooth.
+- Po około jednej minucie bez połączenia przechodzi w tryb uśpienia.
+- Podczas uśpienia pozostaje wykrywalny przez Bluetooth.
+- Po około 24 godzinach bez połączenia może całkowicie się wyłączyć.
+- Po całkowitym wyłączeniu konieczne może być fizyczne naciśnięcie przycisku.
+Należy zweryfikować zachowanie zakupionego egzemplarza.
+
+Docelowo aplikacja ma posiadać dwa przyciski:
+
+ROZPOCZNIJ PRACĘ
+- Wyszukanie zapamiętanych urządzeń.
+- Nawiązanie połączeń.
+- Uruchomienie odczytów.
+- Sprawdzenie stanu akumulatorów, jeżeli protokół to umożliwia.
+ZAKOŃCZ PRACĘ
+- Zapisanie ustawień.
+- Zakończenie pomiarów.
+- Rozłączenie urządzeń lub wysłanie odpowiedniej komendy usypiania, jeżeli jest obsługiwana.
+Trzeba również sprawdzić, czy istnieje możliwość zmiany czasu automatycznego wyłączenia.
+5. Rzeczywiste wymiary mojej koparki
+Osobiście wykonałem pomiary na swojej Takeuchi TB216.
+Element	Długość
+Wysięgnik główny	178,5 cm
+Krótkie ramię	113,5 cm
+Łyżka	48 cm
+Wymiary ramion zostały zmierzone w linii prostej pomiędzy środkami odpowiednich osi sworzni.
+
+Wymiar łyżki należy traktować jako odległość od osi obrotu łyżki do wybranego punktu roboczego na krawędzi tnącej. Należy jeszcze potwierdzić poprawność tego pomiaru dla zastosowanego szybkozłącza.
+
+Nie należy przyjmować długości wynikających z obrysu stalowych elementów ani długości siłowników hydraulicznych.
+
+Wszystkie wymiary mają być edytowalne w ustawieniach aplikacji.
+6. Zasada działania pomiaru głębokości
+Każdy z trzech czujników mierzy niezależnie orientację elementu koparki względem grawitacji.
+
+Czujniki przekazują kąty do tabletu przez Bluetooth.
+
+Nie muszą wymieniać danych bezpośrednio między sobą.
+
+Tablet zbiera informacje ze wszystkich czujników i na podstawie geometrii oblicza położenie krawędzi łyżki.
+Podstawowa matematyka
+Przyjmujemy:
+- L1 = 178,5 cm.
+- L2 = 113,5 cm.
+- L3 = 48 cm.
+- α – bezwzględny kąt wysięgnika względem poziomu.
+- β – bezwzględny kąt krótkiego ramienia względem poziomu.
+- γ – bezwzględny kąt od osi łyżki do jej krawędzi roboczej względem poziomu.
+Przy dodatnim kierunku pionowym skierowanym ku górze:
+\[
+Z_1=L_1\sin(\alpha)
+\]
+\[
+Z_2=L_2\sin(\beta)
+\]
+\[
+Z_3=L_3\sin(\gamma)
+\]
+Położenie pionowe ostrza względem głównego sworznia:
+\[
+Z=Z_1+Z_2+Z_3
+\]
+Zasięg poziomy ostrza w płaszczyźnie ramienia:
+\[
+X=L_1\cos(\alpha)+L_2\cos(\beta)+L_3\cos(\gamma)
+\]
+Jeżeli wszystkie czujniki dostarczają kąty bezwzględne względem poziomu, nie należy ponownie dodawać do siebie kątów poszczególnych członów.
+
+Należy prawidłowo rozróżnić kąty bezwzględne od względnych kątów przegubowych stosowanych w symulatorze.
+
+Powyższe równania stanowią początkowy model dwuwymiarowy. Przy pochyleniu poprzecznym i bocznym skręcie wysięgnika należy rozważyć obliczenia przestrzenne.
+7. Kalibracja po zamontowaniu czujników
+Czujniki nie muszą znajdować się dokładnie pośrodku pomiędzy sworzniami.
+
+Mogą być zamontowane w dowolnym bezpiecznym miejscu na sztywnym elemencie, którego orientację mierzą.
+
+Istotne jest ustalenie prawidłowego kąta montażowego.
+
+Każdy czujnik będzie posiadał indywidualną poprawkę montażową.
+\[
+Kąt\ rzeczywisty=Kąt\ czujnika+Poprawka
+\]
+Przy pierwszym montażu należy:
+1. Ustalić rzeczywisty kąt linii łączącej środki sworzni.
+2. Odczytać kąt z czujnika.
+3. Wyliczyć różnicę.
+4. Zapisać poprawkę w aplikacji.
+5. Zweryfikować wynik w kilku różnych położeniach ramienia.
+Jeżeli osie czujnika nie będą prawidłowo ustawione przestrzennie, zwykła poprawka kątowa może być niewystarczająca. W takim przypadku należy zastosować odpowiednią transformację orientacji.
+
+Kalibracja montażowa ma być zapamiętana na stałe.
+
+Nie należy mylić kalibracji montażowej z codziennym zerowaniem terenu.
+8. Zerowanie poziomu gruntu
+To jedna z najważniejszych funkcji całego systemu.
+
+Nie chcę wykorzystywać dalmierza laserowego ani niwelatora do podstawowego pomiaru głębokości.
+
+Operator:
+1. Ustawia koparkę na stanowisku.
+2. Dotyka krawędzią łyżki nienaruszonego gruntu obok wykopu.
+3. Naciska na tablecie przycisk ZERO.
+4. Aplikacja zapisuje aktualne położenie pionowe krawędzi łyżki.
+5. Od tej chwili wszystkie pomiary są odnoszone do zapisanej wartości.
+Wzór:
+\[
+Głębokość=Z_{ZERO}-Z_{aktualne}
+\]
+Nie musimy znać początkowej wysokości głównego sworznia nad ziemią, jeżeli jego wysokość nie zmienia się od momentu zerowania.
+Przykład
+- Ustawiona głębokość docelowa – 100 cm.
+- Aktualna głębokość – 67 cm.
+- Komunikat dla operatora – KOP JESZCZE 33 CM.
+Jeżeli operator osiągnie 105 cm:
+- Komunikat – ZA GŁĘBOKO O 5 CM.
+Po przejechaniu koparką na kolejne stanowisko operator może ponownie dotknąć ziemi łyżką i nacisnąć ZERO.
+
+Jest to dla mnie całkowicie akceptowalne.
+9. Czwarty czujnik na nadwoziu koparki
+Docelowo chcę zastosować cztery czujniki.
+
+Czwarty czujnik będzie zamontowany na sztywnej części nadwozia obracającego się razem z kabiną.
+
+Jego zadania:
+- Pomiar pochylenia podłużnego koparki.
+- Pomiar pochylenia poprzecznego.
+- Wykrywanie zmian nachylenia po zapisaniu zera.
+- Pomoc w przestrzennym odwzorowaniu geometrii maszyny.
+- Ostrzeganie operatora o możliwej utracie poprawności zapisanego zera.
+- Ewentualna kompensacja zmiany wysokości głównego sworznia, jeśli geometria i punkt obrotu są znane.
+Rozważaliśmy wcześniej zmierzenie dwóch wymiarów:
+- Poziomej odległości od przyjętego punktu odniesienia podwozia do głównego sworznia.
+- Pionowej odległości od tego punktu do głównego sworznia.
+Wymiary te nie zostały jeszcze ostatecznie zmierzone.
+
+Bardzo ważne ograniczenie fizyczne.
+
+Czwarty czujnik kąta samodzielnie nie wykryje pionowego przemieszczenia całej koparki, zapadnięcia się obu gąsienic ani zmiany wysokości stanowiska po przejechaniu.
+
+Nie wolno również drugi raz dodawać pochylenia kabiny do kątów ramion, jeżeli czujniki ramion mierzą już orientację względem grawitacji.
+
+Chcę, abyś samodzielnie przeanalizował najlepszy matematyczny sposób wykorzystania czwartego czujnika i nie wprowadzał sztucznych korekt, które pogorszą dokładność.
+10. Obsługa różnych łyżek
+Koparka będzie pracowała z różnymi łyżkami, np.:
+- Łyżką do wąskich wykopów.
+- Standardową łyżką do kopania.
+- Łyżką skarpową.
+- Innymi elementami roboczymi.
+Każda łyżka może mieć inną geometrię.
+
+W aplikacji powinny istnieć zapisywane profile osprzętu zawierające:
+- Nazwę łyżki.
+- Szerokość.
+- Odległość od osi obrotu do krawędzi roboczej.
+- Poprawkę kątową.
+- Opcjonalny obraz lub ikonę.
+- Dane kalibracyjne.
+Najlepiej, aby trzeci czujnik był zamontowany na szybkozłączu, które obraca się razem z łyżką. Dzięki temu przy zmianie osprzętu nie trzeba przekładać czujnika.
+
+Należy zweryfikować, czy moje szybkozłącze zapewnia taki sztywny układ.
+11. Wymagana dokładność
+Nie potrzebuję laboratoryjnej precyzji.
+
+Najważniejsza jest dla mnie praktyczna użyteczność podczas kopania.
+Dokładność głębokości	Ocena
+±1–2 cm	Bardzo dobra
+±3–5 cm	W pełni zadowalająca
+±5–10 cm	Akceptowalna
+Powyżej ±10 cm	Niewystarczająca
+Podczas szybkiego kopania chwilowe odchylenia mają mniejsze znaczenie.
+
+Najbardziej interesuje mnie rzeczywisty pomiar po zatrzymaniu lub uspokojeniu ramienia.
+
+Przykładowo kopię, zatrzymuję łyżkę, widzę, że brakuje jeszcze 50 cm, i kontynuuję pracę.
+
+Dlatego można rozważyć:
+- Inteligentne filtrowanie pomiarów.
+- Wykrywanie zatrzymania ramion.
+- Uśrednianie stabilnych odczytów.
+- Wskaźnik wiarygodności pomiaru.
+- Automatyczne odrzucanie pojedynczych błędnych odczytów.
+- Oddzielne parametry filtracji podczas ruchu i postoju.
+Nie należy jednak wprowadzać dużych opóźnień ani maskować błędnych pomiarów.
+12. GPS RTK – drugi niezależny system
+Drugim ważnym elementem projektu jest wyznaczanie osi wykopu.
+
+Rozważany odbiornik to ABEX RTK GEO GNSS w wersji 10 Hz.
+
+Strona producenta:
+
+https://www.abex.com.pl/
+
+Oferta:
+
+https://allegro.pl/produkt/abex-rtk-geo-gnss-gps-do-geodezji-rolnictwa-robotyki-dronow-i-iot-210ba9bb-2779-4c17-946a-ed3dd4a3da8a
+
+Odbiornika GPS jeszcze nie kupiłem.
+
+Interesuje mnie urządzenie:
+- Z własnym akumulatorem.
+- Z Bluetooth.
+- Z anteną zamontowaną bezpośrednio przy odbiorniku.
+- Z możliwością pracy RTK.
+- Z obsługą poprawek NTRIP.
+- Z możliwością korzystania z ASG-EUPOS.
+- Z możliwością przekazywania danych do własnej aplikacji.
+- Najlepiej z częstotliwością 10 Hz.
+Rozważaliśmy również rozwiązania dwuantenowe oparte na UM982, ale na początek chciałbym wykorzystać pojedynczy odbiornik RTK.
+
+Pomiar głębokości i GPS mają być od siebie niezależne.
+
+Utrata GPS nie może powodować utraty funkcji podstawowego pomiaru głębokości.
+13. Wyznaczanie osi wykopu za pomocą RTK
+Chcę wykorzystywać jeden odbiornik RTK zarówno do wytyczania trasy, jak i późniejszego wspomagania kopania.
+Etap A – wyznaczenie początku
+Zakładam odbiornik na tyczkę geodezyjną. Idę do miejsca rozpoczęcia wykopu. Ustawiam tyczkę pionowo i naciskam na tablecie:
+
+ZAPISZ PUNKT A
+
+Aplikacja zapisuje współrzędne.
+Etap B – wyznaczenie końca
+Przechodzę np. 200 metrów do końca planowanego wykopu.
+
+Naciskam:
+
+ZAPISZ PUNKT B
+Etap C – utworzenie wirtualnej osi
+Aplikacja tworzy matematyczną prostą przechodzącą przez punkty A i B.
+
+Można to sobie wyobrazić jako niewidzialną pionową ścianę przechodzącą przez oba punkty.
+
+Do podstawowej kontroli osi wykorzystujemy współrzędne poziome. Wysokość anteny nie wpływa bezpośrednio na wyznaczenie odległości poziomej od tej płaszczyzny.
+Etap D – praca koparką
+Zdejmuję ten sam odbiornik z tyczki i montuję go na ramieniu koparki.
+
+Aplikacja na bieżąco oblicza:
+- Odległość anteny od osi wykopu.
+- Kierunek odchylenia.
+- Pozycję wzdłuż zaplanowanej trasy.
+- Odległość do końca wykopu wzdłuż osi.
+- Położenie względem zapisanych punktów A i B.
+Przykładowy ekran:
+Parametr	Wartość
+Długość trasy	200,00 m
+Pozycja od początku	64,32 m
+Pozostało do końca	135,68 m
+Odchylenie anteny	12 cm w prawo
+Wymagana korekta	12 cm w lewo
+Pozycja na trasie nie oznacza automatycznie długości wykonanego wykopu.
+14. Matematyka wyznaczania osi
+Pozycje GNSS należy przeliczyć na wspólny metryczny układ współrzędnych, np. odpowiedni układ PL-2000 lub lokalny układ ENU.
+
+Nie należy wykonywać zwykłych obliczeń odległości euklidesowej bezpośrednio na stopniach długości i szerokości geograficznej.
+
+Przyjmujemy punkty:
+\[
+A=(E_A,N_A)
+\]
+\[
+B=(E_B,N_B)
+\]
+\[
+P=(E_P,N_P)
+\]
+Długość trasy:
+\[
+L=\sqrt{(E_B-E_A)^2+(N_B-N_A)^2}
+\]
+Odchylenie podpisane od osi:
+\[
+d=\frac{(E_P-E_A)(N_B-N_A)-(N_P-N_A)(E_B-E_A)}{L}
+\]
+Przy tej konwencji dodatnia wartość oznacza prawą stronę, patrząc od A do B.
+
+Pozycja wzdłuż osi:
+\[
+s=\frac{(E_P-E_A)(E_B-E_A)+(N_P-N_A)(N_B-N_A)}{L}
+\]
+Pozostała odległość:
+\[
+L-s
+\]
+Aplikacja powinna również rozpoznawać sytuację, w której znajdujemy się przed początkiem lub za końcem trasy.
+15. Najważniejsze ograniczenie pojedynczego GPS
+Ten temat został już szczegółowo przeanalizowany.
+
+Pojedynczy odbiornik RTK określa położenie anteny.
+
+Nie określa samodzielnie kierunku wysięgnika ani dokładnego położenia łyżki podczas postoju.
+
+W mojej koparce możliwe są niezależne ruchy:
+- Jazda gąsienicami.
+- Skręcanie gąsienicami.
+- Obracanie kabiny.
+- Boczny skręt wysięgnika na tzw. koniku.
+- Podnoszenie i opuszczanie ramion.
+- Obracanie łyżki.
+Może wystąpić sytuacja, w której antena znajduje się idealnie na osi wykopu, a łyżka jest kilkadziesiąt centymetrów obok.
+
+Dlatego rozważamy montaż anteny na krótkim ramieniu, możliwie blisko osi łyżki, ale z zachowaniem bezpieczeństwa mechanicznego oraz widoczności nieba.
+
+Rozważaliśmy również:
+- Montaż na głównym wysięgniku.
+- Montaż przy głównym sworzniu.
+- Montaż na czerwonym koniku.
+- Uchwyt wahliwy utrzymujący antenę pionowo.
+- Dwie anteny RTK umożliwiające wyznaczenie kierunku.
+- Dodatkowy pomiar orientacji przestrzennej.
+Żaden wariant montażu nie został jeszcze ostatecznie wybrany.
+
+Nie zakładaj, że magnetometr IMU będzie dokładnie określał kierunek na stalowej koparce. Należy uwzględnić zakłócenia magnetyczne.
+
+Nie wolno przedstawiać pozycji anteny jako potwierdzonej pozycji ostrza łyżki.
+16. Alternatywne profesjonalne czujniki RION
+Nawiązałem bezpośredni kontakt z chińskim producentem RION.
+
+Rozważam w przyszłości zakup czterech przemysłowych czujników RION BDA446T.
+
+Oficjalna strona produktu:
+
+https://www.rionsystem.com/en/list_106/425.html
+
+Producent odpowiedział mi przez WhatsApp i przekazał następujące informacje.
+Parametr	RION BDA446T
+Dokładność statyczna	±0,05°
+Dokładność dynamiczna	0,1° RMS
+Bluetooth	5.1 BLE
+Akumulator	5200 mAh
+Szczelność	IP67
+Odporność udarowa	100 g
+Odporność na wibracje	10 g RMS
+Maksymalna częstotliwość aktualizacji	100 Hz
+Deklarowany czas użytkowania	Około 30 dni przy 8 godzinach pracy i 16 godzinach uśpienia dziennie
+Cena podstawowa	80 USD
+Proponowana cena hurtowa	60 USD/szt.
+Wysyłka czterech sztuk	75 USD DHL DAP
+Producent potwierdził przydatność do pracy na koparkach oraz możliwość obsługi czterech urządzeń przez jeden tablet, o ile aplikacja będzie do tego przystosowana.
+
+Nie posiadają SDK, ale deklarują udostępnienie protokołu BLE w dokumentacji technicznej.
+
+Czekam jeszcze na odpowiedź inżyniera dotyczącą pytania:
+Can the sensors be remotely put into sleep mode and awakened via Bluetooth?
+
+Czyli możliwości zdalnego usypiania i wybudzania urządzeń.
+
+Cena hurtowa przy zakupie dokładnie czterech sztuk wymaga dodatkowego potwierdzenia.
+
+Aplikacja od początku powinna być zaprojektowana w taki sposób, aby w przyszłości można było zamienić czujniki WitMotion na RION bez przepisywania całego programu.
+17. Technologia aplikacji
+Docelowa aplikacja ma działać na tablecie z Androidem.
+
+Preferowana technologia:
+- Kotlin.
+- Android Studio.
+- Jetpack Compose.
+- Bluetooth Low Energy.
+- Natywna grafika Canvas lub inne odpowiednie rozwiązanie.
+- Lokalne przechowywanie ustawień i projektów.
+Oczekuję od Ciebie zaproponowania właściwej architektury aplikacji.
+
+Chcę rozdzielić poszczególne elementy programu:
+- Obsługę czujników WitMotion.
+- Przyszłą obsługę czujników RION.
+- Obsługę GPS RTK.
+- Obliczenia geometrii koparki.
+- Kalibrację.
+- Filtrowanie pomiarów.
+- Symulator urządzeń.
+- Interfejs użytkownika.
+- Zapisywanie danych.
+- Diagnostykę.
+Aplikacja powinna posiadać dwa tryby działania:
+
+TRYB SYMULACJI
+
+Wszystkie czujniki i GPS są symulowane. Mogę ręcznie sterować koparką, zmieniać kąty i położenie maszyny oraz testować działanie programu bez sprzętu.
+
+TRYB RZECZYWISTY
+
+Dane pochodzą z fizycznych czujników.
+
+Bardzo ważna będzie również możliwość pracy mieszanej podczas rozwoju aplikacji, np. jeden rzeczywisty czujnik i dwa pozostałe symulowane. Taki tryb musi być jednoznacznie oznaczony jako testowy.
+18. Wygląd aplikacji – bardzo ważne
+Z poprzednim agentem stworzyliśmy już działające symulatory HTML.
+
+Ten wygląd bardzo mi się podoba i chcę go dalej rozwijać.
+Główny symulator koparki
+https://tb216-os-200m-r7d3.radoslaw-iracki90.chatgpt.site
+Symulator wyznaczania osi za pomocą GPS
+https://tb216-pomiar-ab.radoslaw-iracki90.chatgpt.site
+
+W mojej bibliotece ChatGPT powinny znajdować się również pliki:
+- TB216_Duo_2.html
+- TB216_Duo.html
+- TB216_Pomiar.html
+- TB216_RTK.html
+- TB216_RTK.gif
+Jeżeli masz do nich dostęp, obowiązkowo zapoznaj się z nimi przed projektowaniem nowego interfejsu.
+
+Nie chcę utracić dotychczasowych funkcji ani estetyki.
+Główny ekran operatora
+Tablet ustawiony poziomo, ekran podzielony na dwie części.
+
+LEWA STRONA – GŁĘBOKOŚĆ
+- Widok koparki z boku.
+- Realistyczna grafika Takeuchi TB216.
+- Biały wysięgnik.
+- Czerwone elementy nadwozia.
+- Ciemne gąsienice.
+- Ruchome siłowniki hydrauliczne.
+- Prawidłowo połączone sworznie.
+- Ruchoma łyżka.
+- Linia zapisanego poziomu ZERO.
+- Linia docelowej głębokości.
+- Duży odczyt głębokości w centymetrach.
+- Informacja, ile jeszcze należy wykopać.
+- Przycisk ZERO.
+- Regulacja zadanej głębokości.
+Nie chcę sztucznego wykopu ani generowania fikcyjnego profilu ziemi, którego czujniki nie są w stanie zmierzyć.
+
+PRAWA STRONA – OŚ WYKOPU
+- Widok tej samej koparki z góry.
+- Wirtualna linia osi wykopu.
+- Położenie anteny GPS.
+- Położenie łyżki, jeżeli jest możliwe do wiarygodnego wyznaczenia.
+- Odchylenie w centymetrach.
+- Kierunek wymaganej korekty.
+- Status GPS RTK.
+- Informacja o jakości pomiaru.
+DOLNA CZĘŚĆ EKRANU
+- Długość zaplanowanej trasy.
+- Punkt A i B.
+- Aktualna pozycja.
+- Pozostała odległość.
+- Graficzny wskaźnik położenia na trasie.
+Obie koparki mają przedstawiać tę samą maszynę w dwóch rzutach i być ze sobą całkowicie zsynchronizowane w zakresie dostępnych danych.
+Kolorystyka
+- Ciemne grafitowe tło.
+- Turkusowy – bieżące pomiary i czujniki.
+- Zielony – prawidłowa głębokość lub ustawienie.
+- Pomarańczowy – konieczność korekty.
+- Czerwony – przekroczenie wartości lub awaria.
+- Duże, czytelne cyfry.
+- Profesjonalny, przemysłowy wygląd.
+- Wygodna obsługa dotykowa podczas pracy.
+Aplikacja ma wyglądać jak profesjonalny produkt komercyjny.
+19. Funkcje dodatkowe do późniejszego wdrożenia
+- Sygnalizacja dźwiękowa zbliżania się do zadanej głębokości.
+- Regulowana tolerancja pomiaru.
+- Regulowana tolerancja osi wykopu.
+- Automatyczne ponowne łączenie Bluetooth.
+- Wskaźnik poziomu akumulatora każdego czujnika.
+- Informacja o utracie komunikacji.
+- Ostrzeżenie o nieaktualnych danych.
+- Wykresy pomiarów.
+- Historia kalibracji.
+- Rejestrowanie danych do CSV.
+- Możliwość odtworzenia zapisanej sesji.
+- Profile różnych koparek.
+- Profile różnych łyżek.
+- Zapisywanie tras GPS.
+- Obsługa tras wieloodcinkowych.
+- Automatyczne rozpoznawanie ruchu i postoju.
+- Tryb dzienny i nocny.
+- Możliwość pracy bez internetu w zakresie pomiaru głębokości.
+- W przyszłości obsługa spadków kanalizacyjnych po rozwiązaniu problemu wiarygodnego odniesienia wysokościowego.
+Nie należy implementować wszystkich funkcji jednocześnie kosztem stabilności podstawowych pomiarów.
+20. Plan realizacji projektu
+ETAP 1 – aktualny, najważniejszy
+Posiadam na razie jeden zakupiony czujnik WitMotion WT9011DCL.
+
+Chcę stworzyć pierwszą rzeczywistą wersję aplikacji Android, która:
+1. Wyszukuje urządzenia Bluetooth BLE.
+2. Rozpoznaje czujnik WitMotion.
+3. Pozwala połączyć się z nim.
+4. Wyświetla jego identyfikator.
+5. Odbiera dane w czasie rzeczywistym.
+6. Wyświetla kąty Roll, Pitch i Yaw.
+7. Wyświetla przyspieszenie i prędkość kątową.
+8. Wyświetla częstotliwość odbieranych danych.
+9. Wyświetla stan akumulatora, jeżeli jest dostępny.
+10. Pozwala wykonać kalibrację montażową.
+11. Pozwala wybrać oś pomiarową.
+12. Umożliwia odwrócenie kierunku pomiaru.
+13. Pozwala na rozłączenie i ponowne połączenie.
+14. Umożliwia testowanie usypiania i wybudzania.
+15. Pokazuje graficznie rzeczywisty ruch czujnika.
+Na początku czujnik będzie testowany w domu na biurku.
+
+Chcę wziąć fizyczny czujnik do ręki, obracać nim i widzieć, jak na ekranie tabletu porusza się wirtualne ramię koparki.
+ETAP 2
+- Jeden rzeczywisty czujnik sterujący wysięgnikiem.
+- Pozostałe czujniki symulowane.
+- Wirtualna koparka.
+- Obliczenia geometryczne.
+- Zerowanie.
+- Pomiar głębokości.
+- Testy matematyczne.
+ETAP 3
+- Zakup kolejnych czujników po potwierdzeniu przydatności pierwszego.
+- Jednoczesna obsługa trzech czujników.
+- Synchronizacja danych.
+- Testy na rzeczywistej koparce.
+- Weryfikacja wyników za pomocą pomiarów fizycznych.
+ETAP 4
+- Dodanie czwartego czujnika.
+- Analiza pochylenia maszyny.
+- Kompensacja tam, gdzie jest fizycznie możliwa.
+- Testowanie na nierównym terenie.
+ETAP 5
+- Integracja GPS RTK.
+- Zapisywanie punktów A i B.
+- Wirtualna oś wykopu.
+- Testy odchylenia od osi.
+- Analiza pozycji anteny i rzeczywistego położenia łyżki.
+ETAP 6
+- Testy terenowe.
+- Poprawa dokładności.
+- Dopracowanie obudów i mocowań.
+- Optymalizacja zużycia energii.
+- Dopracowanie interfejsu operatora.
+- Przygotowanie stabilnej wersji użytkowej.
+21. Zasady współpracy ze mną
+Nie jestem zawodowym programistą. Oczekuję, że przejmiesz odpowiedzialność za techniczną stronę projektu i będziesz prowadził mnie krok po kroku.
+
+Jestem osobą techniczną i chcę rozumieć zasadę działania systemu, ale nie chcę samodzielnie pisać kodu.
+
+Oczekuję od Ciebie:
+- Samodzielnego analizowania dokumentacji technicznej.
+- Dokładnego sprawdzania możliwości sprzętu.
+- Weryfikowania protokołów komunikacyjnych.
+- Samodzielnego pisania kompletnego kodu.
+- Wykrywania błędów i ograniczeń fizycznych.
+- Proponowania najlepszych rozwiązań.
+- Testowania aplikacji przed przekazaniem kolejnych wersji.
+- Zachowywania istniejących funkcji podczas aktualizacji.
+- Numerowania kolejnych wersji aplikacji.
+- Przygotowywania gotowych plików APK, gdy pozwala na to środowisko.
+- Zachowywania kompletnego kodu źródłowego projektu.
+- Krótkich, konkretnych informacji o wykonanych zmianach.
+Nie zgadzaj się ze mną automatycznie. Jeżeli proponuję rozwiązanie, które będzie powodowało błędy pomiarowe, powiedz mi o tym wprost.
+
+Nie wymyślaj parametrów, komend Bluetooth, identyfikatorów UUID ani możliwości czujników. Każdy istotny parametr powinien wynikać z dokumentacji lub rzeczywistego testu.
+
+Nie przedstawiaj symulowanych pomiarów jako rzeczywistych. W przypadku utraty danych aplikacja musi wyraźnie poinformować o tym operatora.
+
+Preferuję wizualizacje, animacje i interaktywne symulatory, ponieważ łatwiej mi wtedy zrozumieć zasadę działania.
+22. Twoje pierwsze zadanie
+Na początku zapoznaj się dokładnie z całym projektem, dotychczasowymi symulatorami oraz dokumentacją zakupionego czujnika WitMotion WT9011DCL.
+
+Następnie:
+1. Zweryfikuj wszystkie dotychczasowe założenia techniczne.
+2. Sprawdź oficjalną dokumentację BLE, SDK oraz przykładowe implementacje dla Androida.
+3. Ustal sposób bezpośredniego odbierania danych z czujnika przez naszą aplikację.
+4. Przeanalizuj możliwość jednoczesnego połączenia czterech czujników oraz odbiornika GPS.
+5. Zaproponuj docelową architekturę programu.
+6. Przygotuj plan pierwszej wersji aplikacji Android.
+7. Wskaż realne zagrożenia techniczne, które mogą wpłynąć na powodzenie projektu.
+8. Rozpocznij przygotowywanie pierwszej działającej wersji aplikacji, którą będziemy mogli przetestować po otrzymaniu czujnika.
+Najważniejsze, abyśmy od początku budowali jeden docelowy projekt aplikacji, który będziemy systematycznie rozwijać. Nie chcę za każdym razem rozpoczynać programowania od nowa.
+
+Docelowo chcę mieć własny, profesjonalny system wspomagania operatora koparki Takeuchi TB216, wykorzystujący cztery bezprzewodowe czujniki IMU, odbiornik GPS RTK oraz tablet z Androidem.
