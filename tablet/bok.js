@@ -57,3 +57,47 @@ function leaveHX(){
  oldZeroHX=null;poseKey='';window.hxPose=null;liveHX(null)
  document.body.classList.remove('hxWait')
 }
+
+// Compare WIT orientation against the gravity vector in the same sensor plane.
+// Diagnostic only. No feedback from acceleration into the working height.
+let gravityRef=null, restHX=[], hxMessage=''
+function clearHX(){
+ gravityRef=null;restHX=[];hxMessage=''
+ if(hx()){offset=zeroing=null;liveHX(null)}
+}
+function trackHX(){
+ const [x,y]=rawAcc
+ const stationary=Math.hypot(...rawGyro)<=2&&Math.abs(Math.hypot(...rawAcc)-1)<.09&&Math.abs(a[1])<=20
+ if(!stationary||last-(restHX[restHX.length-1]?.time??last)>450)restHX=[]
+ if(stationary)restHX.push({time:last,g:deg(Math.atan2(x,y))})
+ while(restHX.length&&last-restHX[0].time>900)restHX.shift()
+ if(!zeroing)return
+ const z=zeroing
+ if(last-z.start>12000){
+  zeroing=null;hxMessage='Brak stabilnego zera. Sprawdź mocowanie i ponów.'
+  return
+ }
+ const prev=z.values[z.values.length-1]
+ if(!stationary||(prev&&last-prev.time>450))z.values=[]
+ if(!stationary)return
+ const first=z.values[0]
+ if(first&&(Math.abs(wrap(a[0]-first.angle))>.12||Math.abs(wrap(a[1]-first.lean))>.2))z.values=[]
+ z.values.push({angle:a[0],lean:a[1],g:restHX[restHX.length-1].g,time:last})
+ if(z.values.length<8||last-z.values[0].time<3000)return
+ const mean=k=>{const base=z.values[0][k];return wrap(base+z.values.reduce((n,r)=>n+wrap(r[k]-base),0)/z.values.length)}
+ // Reject a slowly migrating reference even when each step is small.
+ const n=Math.floor(z.values.length/3)
+ const change=z.values.slice(-n).reduce((s,r,i)=>s+wrap(r.angle-z.values[i].angle),0)/n
+ if(Math.abs(change)>.05){z.values.shift();return}
+ gravityRef=mean('g');offset=[mean('angle'),mean('lean'),0];zeroing=null
+ note('Zero H/X zapisane.')
+}
+function reportHX(ready){
+ const out=$('hxDiag')
+ if(!ready){out.textContent='';return}
+ const angle=-wrap(a[0]-offset[0])
+ const ok=restHX.length>=4&&last-restHX[0].time>=600&&gravityRef!==null
+ const grav=ok?-restHX.reduce((s,r)=>s+wrap(r.g-gravityRef),0)/restHX.length:null
+ out.textContent='IMU Δ '+fmt(angle,2)+'° · g Δ '+(ok?fmt(grav,2)+'°':'—')
+ out.style.color=ok&&Math.abs(wrap(grav-angle))>.35?'#ff9b72':'#afd0db'
+}

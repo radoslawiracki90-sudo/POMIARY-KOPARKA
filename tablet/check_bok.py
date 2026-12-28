@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  choose(id,i){setTimeout(()=>{bleEvent(id,{connected:'WT901BLE67'});window.data=setInterval(()=>bleEvent(id,{raw:btoa(String.fromCharCode(85,97,0,0,0,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0))}),80)},20)},
  power(id){window.batt=true;bleEvent(id,{raw:btoa(String.fromCharCode(85,113,100,0,134,1,...Array(14).fill(0)))})},
  stop(){clearInterval(window.data)},full(){},save(){}}""")
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.20.apk').read('assets/index.html')
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.21.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(900)
@@ -26,12 +26,20 @@ with sync_playwright() as pw:
  bleEvent(sid,{raw:btoa(String.fromCharCode(...a))})}
  window.pos=[0];window.data=setInterval(()=>sendAngle(...pos),70)}""")
  def pos(*args):
-  p.evaluate('v=>window.pos=v',args);p.wait_for_timeout(880)
+  p.evaluate('v=>window.pos=v',args);p.wait_for_timeout(1100)
  def check(key,value):
   s=p.inner_text('#'+key); print(key,s,errors[:1]);assert value in s
  assert p.input_value('#mount')=='hx'
  assert p.input_value('#hxH')=='56.5' and p.input_value('#hxX')=='121'
- pos(0);p.tap('#hxStart');pos(0);check('hxHeight','0,0')
+ pos(0);p.tap('#hxStart');pos(.2);check('hxHeight','—')
+ pos(.4);check('hxHeight','—')
+ pos(0);p.wait_for_timeout(3000);check('hxHeight','0,0');check('hxDiag','IMU Δ')
+ pos(1.4,0,0,-.02443);p.wait_for_timeout(1600);check('hxHeight','-2,9');check('hxDiag','g Δ 0,00')
+ p.evaluate("bleEvent(sid,{error:'Aplikacja w tle'})");check('hxHeight','—')
+ p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(1000)
+ check('hxHeight','—')
+ p.evaluate('clearInterval(window.data);window.pos=[0];window.data=setInterval(()=>sendAngle(...pos),70)')
+ pos(0);p.tap('#hxStart');pos(0);p.wait_for_timeout(3000);check('hxHeight','0,0')
  for angle in [-5,-10,-15,-21.6,-10,0,5]:
   pos(angle,0,20)
   import math
@@ -60,7 +68,7 @@ with sync_playwright() as pw:
  pos(91);check('cm489','0,5')
  p.select_option('#mount','hx')
  p.fill('#hxH','68');p.fill('#hxX','300')
- pos(-90);p.tap('#hxStart');pos(-90);check('hxHeight','0,0')
+ pos(-90);p.tap('#hxStart');pos(-90);p.wait_for_timeout(3000);check('hxHeight','0,0')
  pos(-120);check('hxHeight','159,1')
  pos(-120,0,20);check('hxHeight','159,1')
  pos(-120,1);check('hxHeight','—')

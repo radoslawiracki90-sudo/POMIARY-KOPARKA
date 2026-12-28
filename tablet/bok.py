@@ -6,7 +6,7 @@ def sub(a,b):
  global s
  assert s.count(a)==1,a
  s=s.replace(a,b)
-sub('4.9.16 • Bluetooth','4.9.20 • Bluetooth')
+sub('4.9.16 • Bluetooth','4.9.21 • Bluetooth')
 sub('function hxReset()',Path('bok.js').read_text()+'\nfunction hxReset()')
 sub('a=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);',
     'sensorAngles=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);a=mappedAngles();')
@@ -31,14 +31,13 @@ sub("const d=ready?sg*wrap(a[i]-offset[i]):0,t=", "const d=liveHX(ready?sg*wrap(
 sub("!ok?'Wpisz dodatnie H i X w centymetrach.':zeroing?", "!ok?'Wpisz dodatnie H i X w centymetrach.':invalid?'Sprawdź montaż boczny lub drgania.':zeroing?")
 sub("'Pomiar aktywny · odczytaj po zatrzymaniu'", "moving?'Ruch · podgląd wysokości':'Pomiar aktywny · sprawdź po zatrzymaniu'")
 sub("$('hxStart').disabled=!fresh", "$('hxStart').disabled=moving||invalid||!fresh")
-sub("if(zeroing&&zeroing.last!==count){","if(hx()&&zeroing&&(spin===null||Math.hypot(...rawGyro)>2)){zeroing.values=[];zeroing.start=last;controls();return}\n if(zeroing&&zeroing.last!==count){")
 sub(next(line for line in s.splitlines() if "$('hxAxis').textContent=" in line),
     " $('hxAxis').textContent='Bok · USB w prawo · podnoszenie na plus. Przed próbą sprawdź H i X.'")
 s=s.replace('połóż płasko','wróć do poziomu').replace('przytrzymaj płasko','przytrzymaj poziomo')
 sub("v=id=>+$(id).value","v=id=>window.hxPose?.[id]??+$(id).value")
 sub("let i=r=>+On(r).value*Kl","let i=r=>(window.hxPose?.[r]??+On(r).value)*Kl")
 sub("if(a&&sensorAngles)a=mappedAngles();", "leaveHX();if(a&&sensorAngles)a=mappedAngles();")
-sub("const cm=n=>ready", "poseHX(H,X,G,d,ready)\n const cm=n=>ready")
+sub("const cm=n=>ready", "reportHX(ready);poseHX(H,X,G,d,ready)\n const cm=n=>ready")
 sub("show('depth',depth)", "show('depth',window.hxPose?-depth:depth)")
 sub("$('imuStatus').textContent=live?", "$('sim490').textContent=hx()?'Wysokość · cm':desk()?'Model · SIM':'Głębokość · SIM';$('imuStatus').textContent=hx()?'1 IMU':live?")
 sub(".hxm #app>main,", "")
@@ -67,4 +66,23 @@ sub("'Oprzyj ostrze o ziemię i ustaw zero.'","'Sprawdź H i X. Oprzyj ostrze o 
 sub("'Pomiar aktywny · sprawdź po zatrzymaniu'", "'Tylko wysięgnik · pomiar testowy'")
 sub("const loc=50-M.tip.y/5,goalLoc=50+(v('goal')+zero)/5", "const loc=50+(window.hxPose?depth:-M.tip.y)/5,goalLoc=50+(v('goal')+(window.hxPose?0:zero))/5")
 sub("const n=i*50-250-zero","const n=window.hxPose?250-i*50:i*50-250-zero")
+sub("function invalidate(){buf=[];", "function invalidate(){clearHX();sensorAngles=null;buf=[];")
+sub("leaveHX();if(a&&sensorAngles)", "leaveHX();clearHX();if(a&&sensorAngles)")
+sub("function hxReset(){if(hx()){offset=zeroing=null;", "function hxReset(){if(hx()){clearHX();")
+sub("$('hxStart').onclick=()=>{if(a&&performance.now()-last<750)$('tare').click()}", """$('hxStart').onclick=()=>{
+ if(!hx()||!a||performance.now()-last>=750||$('hxStart').disabled)return
+ clearHX();zeroing={start:performance.now(),values:[]};controls()
+}""")
+sub("$('tare').onclick=()=>{if(a){","$('tare').onclick=()=>{if(hx())return;if(a){")
+sub("if(zeroing&&zeroing.last!==count){","if(hx()){controls();return}\n if(zeroing&&zeroing.last!==count){")
+sub("count++;receive();","count++;if(hx())trackHX();receive();")
+sub("if((desk()||hx())&&a&&performance.now()-last>1000)offset=zeroing=null;", "if(hx()&&a&&performance.now()-last>=1000)clearHX();else if(desk()&&a&&performance.now()-last>1000)offset=zeroing=null;")
+sub("if(hx()&&a&&performance.now()-last>=1000){offset=zeroing=null;hxPaint()}","if(hx()&&a&&performance.now()-last>=1000){clearHX();hxPaint()}")
+sub('function openBridge(){',"""document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&hx()){clearHX();invalidate();controls()}
+})
+function openBridge(){""")
+sub('<div id="hxNote" role="status"></div>', '<div id="hxNote" role="status"></div><div id="hxDiag" style="grid-column:1/-1;font-size:13px"></div>')
+sub("'Zerowanie… Nie ruszaj wysięgnikiem.'", "'Ustalanie zera · trzymaj nieruchomo przez 3 s'")
+sub("!offset?'Sprawdź H i X. Oprzyj ostrze o ziemię i ustaw zero.'","!offset?(hxMessage||'Sprawdź H i X. Oprzyj ostrze o ziemię i ustaw zero.')")
 Path(sys.argv[1]).write_text(s)
