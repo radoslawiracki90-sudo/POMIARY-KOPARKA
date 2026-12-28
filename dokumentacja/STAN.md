@@ -1,5 +1,7 @@
 # Gdzie skończyliśmy
 
+**[TB216 Bok 4.9.19](TB216.md)** • Boczne mocowanie przez przeliczenie orientacji WIT. Przywrócono zerowanie i wskazania Biurka z 4.9.16. Pozostaje próba fizyczna powrotu do poziomu.
+
 **[TB216 Bok 4.9.18](TB216.md)** • Poprawiono komunikat po zerowaniu i przywrócono podgląd podczas ruchu w Biurku. Test BLE w symulacji przeszedł. Następny krok to sprawdzenie na tablecie i rzeczywistej poziomicy.
 
 **[TB216 Bok 4.9.17](TB216.md)** • W Biurku i H/X obowiązuje montaż boczny. Testy na symulowanych ramkach BLE przeszły. Pozostaje sprawdzić znak, powrót do zera i wysokość na rzeczywistym czujniku. Zachowano 4.9.16.
