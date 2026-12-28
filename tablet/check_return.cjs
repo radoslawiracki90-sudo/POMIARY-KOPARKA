@@ -34,4 +34,33 @@ console.log(rows)
 assert.equal(rows.length,7)
 assert.equal(rows[0][2],'1.89')
 assert.equal(rows[6][2],'0.14')
-assert(rows.every(r=>r[3]==='0.00'&&r[5]===100))
+assert(rows.every(r=>r[4]==='0.00'&&r[6]===100))
+
+// Simulated signed gravity vectors consistent with the unsigned photo readings.
+// The photo does not contain raw accelerations or the actual motion trace.
+const get=code=>vm.runInNewContext(code,ctx)
+Object.assign(ctx,{zeroing:null,offset:[0,0,0],a:[0,0,0],rawGyro:[.41,0,0]})
+function hold(d,g,speed=.41,cross=0,n=120){
+ ctx.a=[-d,0,0]
+ ctx.rawAcc=[Math.cos(rad(g)),0,Math.sin(rad(g))]
+ ctx.rawAcc[1]=Math.sin(rad(cross))
+ ctx.rawGyro=[speed,0,0]
+ for(let i=0;i<n;i++){ctx.last+=10;ctx.trackHX()}
+ return get('restAngleHX')
+}
+assert.equal(hold(2.14,.03),null)
+assert.equal(hold(33.04,32.99),null)
+assert(get('liftHX')!==null)
+assert.equal(hold(14.8,14.81),null)
+assert.equal(hold(3,2,7),null)
+for(const [d,g] of [[2.14,.03],[1.78,.05],[1.07,.05],[.62,.05],[.45,.02],[.35,.02],[.24,.05]]){
+ const corrected=hold(d,g,.41,0,100)
+ assert(Number.isFinite(corrected)&&Math.abs(corrected-g)<.001)
+ console.log('IMU',d,'signed',corrected)
+}
+for(const g of [-.47,.47,0]){const value=hold(1.1,g);assert(Number.isFinite(value)&&Math.abs(value-g)<.001)}
+assert.equal(hold(.38,0,.4,1.73),null)
+assert.equal(hold(1,0,1.5),null)
+assert.equal(hold(1,0,3),null)
+assert.equal(hold(1,0,.4,0,50),null)
+assert.equal(hold(5,0),null)

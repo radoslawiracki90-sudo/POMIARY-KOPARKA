@@ -59,18 +59,47 @@ function leaveHX(){
 }
 
 // Compare WIT orientation against the gravity vector in three dimensions.
-// Diagnostic only. No feedback from acceleration into the working height.
+// Infer the signed direction of a lift in the accelerometer's own frame.
+// The unsigned 3D separation alone cannot tell above from below reference.
+let liftHX=null,restAngleHX=null
+function correctHX(){
+ restAngleHX=null
+ const s=restHX,n=s.length
+ if(!gravityRef||!offset||n<8||last-s[0].time<600)return
+ if(s.reduce((t,v)=>t+v.speed*v.speed,0)>n*1.21)return
+ const g=meanVector(s),ref=gravityRef
+ const split=Math.floor(n/2)
+ const drift=vectorDistance(meanVector(s.slice(0,split)),meanVector(s.slice(split)))
+ const dist=vectorDistance(ref,g)
+ if(dist===null||drift===null||drift>.18||Math.abs(Math.hypot(...g)-Math.hypot(...ref))>.025)return
+ const angle=-wrap(a[0]-offset[0])
+ const dot=(u,v)=>u.reduce((t,x,i)=>t+x*v[i],0)
+ const unit=u=>u.map(x=>x/Math.hypot(...u))
+ const up=unit(ref),v=unit(g),c=dot(up,v)
+ const lateral=v.map((x,i)=>x-c*up[i])
+ if(angle>=6&&angle<=65&&Math.abs(angle-dist)<.65&&(!liftHX||dist>liftHX.dist+2)){
+  liftHX={axis:unit(lateral),dist}
+ }
+ if(!liftHX||Math.abs(angle)>4||dist>3)return
+ const along=dot(lateral,liftHX.axis)
+ const off=Math.hypot(...lateral.map((x,i)=>x-along*liftHX.axis[i]))
+ const signed=deg(Math.atan2(along,c))
+ if(off>Math.sin(rad(.25))||Math.abs(angle-signed)>3)return
+ restAngleHX=signed
+}
+
 let gravityRef=null, restHX=[], hxMessage=''
 function clearHX(){
- gravityRef=null;restHX=[];hxMessage=''
+ gravityRef=null;restHX=[];hxMessage='';liftHX=restAngleHX=null
  armedHX=false;runHX=null;if($('hxSheet').open)paintRun()
  if(hx()){offset=zeroing=null;liveHX(null)}
 }
 function trackHX(){
  const stationary=Math.hypot(...rawGyro)<=2&&Math.abs(Math.hypot(...rawAcc)-1)<.09&&Math.abs(a[1])<=20
  if(!stationary||last-(restHX[restHX.length-1]?.time??last)>450)restHX=[]
- if(stationary)restHX.push({time:last,g:rawAcc})
+ if(stationary)restHX.push({time:last,g:rawAcc,speed:Math.hypot(...rawGyro)})
  while(restHX.length&&last-restHX[0].time>900)restHX.shift()
+ correctHX()
  if(!zeroing)return
  const z=zeroing
  if(last-z.start>12000){
@@ -99,6 +128,12 @@ function reportHX(ready){
  const ok=restHX.length>=4&&last-restHX[0].time>=600&&gravityRef!==null
  const grav=ok?vectorDistance(gravityRef,meanVector(restHX)):null
  out.textContent='IMU Δ '+fmt(angle,2)+'° · g 3D (bez znaku) '+(grav!==null?fmt(grav,2)+'°':'—')
+ if(restAngleHX!==null){
+  out.textContent+=' · korekta g'
+  out.style.color='#6df5cf'
+  return
+ }
+ if(!liftHX)out.textContent+=' · zatrzymaj na 30 cm'
  out.style.color=grav!==null&&Math.abs(grav-Math.abs(angle))>.35?'#ff9b72':'#afd0db'
 }
 function meanVector(samples){
@@ -144,7 +179,9 @@ function captureReturn(h,d){
  if(!runHX)return
  const sec=Math.floor((last-runHX.start)/1000)
  if(sec<0||sec>60)return
- const b=runHX.bins[sec]??={n:0,g:[0,0,0],h:0,d:0,w:0}
+ const b=runHX.bins[sec]??={n:0,g:[0,0,0],h:0,d:0,w:0,result:0}
+ const t=rad(restAngleHX??d)
+ b.result+=runHX.X*Math.sin(t)+runHX.H*(1-Math.cos(t))
  b.n++;b.h+=h;b.d+=d;b.w+=Math.hypot(...rawGyro)**2
  rawAcc.forEach((v,i)=>b.g[i]+=v)
  if($('hxSheet').open&&last-(runHX.paint||0)>300)paintRun()
@@ -159,10 +196,10 @@ function paintRun(){
   const b=r.bins[sec-1]
   const ok=b&&last-r.start>=1000*sec
   const g=ok?vectorDistance(r.ref,b.g.map(v=>v/b.n)):null
-  const cells=ok?[fmt(b.d/b.n,2),fmt(b.h/b.n,2),g===null?'—':fmt(g,2),fmt(Math.sqrt(b.w/b.n),2),b.n]:Array(5).fill('—')
+  const cells=ok?[fmt(b.d/b.n,2),fmt(b.h/b.n,2),fmt(b.result/b.n,2),g===null?'—':fmt(g,2),fmt(Math.sqrt(b.w/b.n),2),b.n]:Array(6).fill('—')
   const row=$('hxTable').insertRow()
   for(const v of [sec+' s',...cells]){
-   const td=row.insertCell();td.textContent=v;td.style.padding='.18em';td.style.color=row.cells.length===3?'#6df5cf':'white'
+   const td=row.insertCell();td.textContent=v;td.style.padding='.18em';td.style.color=row.cells.length===4?'#6df5cf':'white'
   }
  }
 }

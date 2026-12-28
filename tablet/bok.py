@@ -6,7 +6,7 @@ def sub(a,b):
  global s
  assert s.count(a)==1,a
  s=s.replace(a,b)
-sub('4.9.16 • Bluetooth','4.9.23 • Bluetooth')
+sub('4.9.16 • Bluetooth','4.9.24 • Bluetooth')
 sub('function hxReset()',Path('bok.js').read_text()+'\nfunction hxReset()')
 sub('a=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);',
     'sensorAngles=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);a=mappedAngles();')
@@ -27,7 +27,7 @@ sub("const ready=!!(fresh&&ok&&offset&&!zeroing)", """const moving=Math.hypot(..
  const invalid=Math.abs(a?.[1]||0)>20||Math.abs(Math.hypot(...rawAcc)-1)>.38
  const ready=!!(fresh&&ok&&offset&&!zeroing&&!invalid)
  $('hxFig').style.opacity=ready?'1':'.18'""")
-sub("const d=ready?sg*wrap(a[i]-offset[i]):0,t=", "const d=liveHX(ready?sg*wrap(a[i]-offset[i]):null),t=")
+sub("const d=ready?sg*wrap(a[i]-offset[i]):0,t=", "const d=liveHX(ready?(restAngleHX??sg*wrap(a[i]-offset[i])):null),t=")
 sub("!ok?'Wpisz dodatnie H i X w centymetrach.':zeroing?", "!ok?'Wpisz dodatnie H i X w centymetrach.':invalid?'Sprawdź montaż boczny lub drgania.':zeroing?")
 sub("'Pomiar aktywny · odczytaj po zatrzymaniu'", "moving?'Ruch · podgląd wysokości':'Pomiar aktywny · sprawdź po zatrzymaniu'")
 sub("$('hxStart').disabled=!fresh", "$('hxStart').disabled=moving||invalid||!fresh")
@@ -97,7 +97,7 @@ sub('<div id="hxNote" role="status"></div>', """<div id="hxNote" role="status"><
 sub('<body>',"""<body><dialog id="hxSheet" style="width:91vw;max-width:1060px;background:#0b1c38;color:white;border:2px solid #4388b6;border-radius:16px;padding:2vw;font: bold clamp(16px,2.4vw,30px) Arial">
 <button type="button" style="float:right;padding:10px 24px" id="hxClose">Zamknij</button>TB216 · Powrót do zera
 <div id="hxInfo" style="color:#67efe1;font-size:.73em;margin:12px 0"></div>
-<table style="width:100%;text-align:right;font:inherit;font-variant-numeric:tabular-nums"><thead style="color:#b4d4ff;font-size:.7em"><tr><th>Od 5 cm</th><th>IMU °</th><th>Wys. cm</th><th>g 3D °</th><th>Żyro °/s</th><th>Próbki</th></tr></thead><tbody id="hxTable"></tbody></table>
+<table style="width:100%;text-align:right;font:inherit;font-variant-numeric:tabular-nums"><thead style="color:#b4d4ff;font-size:.7em"><tr><th>Od 5 cm</th><th>IMU °</th><th>IMU cm</th><th>Wynik cm</th><th>g 3D °</th><th>Żyro °/s</th><th>Próbki</th></tr></thead><tbody id="hxTable"></tbody></table>
 <div style="font-size:.62em;color:#aecbea;margin-top:12px">Średnie z 1 s · g 3D bez znaku · żyroskop RMS · czas od zejścia poniżej 5 cm według IMU</div></dialog>""")
 sub("'Zerowanie… Nie ruszaj wysięgnikiem.'", "'Ustalanie zera · trzymaj nieruchomo przez 3 s'")
 sub("!offset?'Sprawdź H i X. Oprzyj ostrze o ziemię i ustaw zero.'","!offset?(hxMessage||'Sprawdź H i X. Oprzyj ostrze o ziemię i ustaw zero.')")

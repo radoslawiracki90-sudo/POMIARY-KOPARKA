@@ -1,5 +1,7 @@
 # Gdzie skończyliśmy
 
+**[TB216 Bok 4.9.24](TB216.md)** • Testowa korekta kąta przy powrocie do poziomu odniesienia z użyciem kierunku grawitacji. Potrzebna próba na TB216 ze stabilnym mocowaniem, przy gruncie i tuż nad nim. Sprawdzić również BLE w tle.
+
 **[TB216 Bok 4.9.23](TB216.md)** • Ekran „Powrót do zera” do zdjęcia telefonem i usługa Android dla BLE w tle. Sprawdzić na tablecie blokadę ekranu i jeden powrót na grunt. Przyczyna powolnego spadku kąta pozostaje do potwierdzenia.
 
 **[TB216 Bok 4.9.22](TB216.md)** • Porównanie IMU z kątem 3D z akcelerometru i zapis CSV w Opcjach. Wysokość bez zmian. Potrzebny zapis pełnego powrotu na ziemię, żeby ustalić źródło stabilizacji.

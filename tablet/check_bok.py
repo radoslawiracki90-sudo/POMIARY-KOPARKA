@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  choose(id,i){setTimeout(()=>{bleEvent(id,{connected:'WT901BLE67'});window.data=setInterval(()=>bleEvent(id,{raw:btoa(String.fromCharCode(85,97,0,0,0,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0))}),80)},20)},
  power(id){window.batt=true;bleEvent(id,{raw:btoa(String.fromCharCode(85,113,100,0,134,1,...Array(14).fill(0)))})},
  stop(){clearInterval(window.data)},full(){},save(data){window.csv=data}}""")
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.23.apk').read('assets/index.html')
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.24.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(900)
@@ -41,9 +41,15 @@ with sync_playwright() as pw:
  p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
  check('hxHeight','0,0')
  p.wait_for_timeout(1200)
+ check('hxDiag','korekta g')
  p.tap('#hxPhoto');check('hxInfo','121,0');check('hxTable','0,00')
  p.screenshot(path='/tmp/photo.png')
  p.tap('#hxClose')
+ # WIT angle still above ground while the measured gravity vector has returned.
+ pos(-2.14,-.00052,0,.03734);p.wait_for_timeout(800)
+ check('hxDiag','korekta g');check('hxHeight','0,1')
+ pos(-1.07,.0082,0,.01867);p.wait_for_timeout(800);check('hxHeight','-1,0')
+ pos(-1.07,-.0082,0,.01867);p.wait_for_timeout(800);check('hxHeight','1,0')
  p.evaluate("document.getElementById('saveHX').click()");assert p.evaluate("csv.includes('ref_az') && csv.trim().split('\\n').at(-1).split(';').length===22")
  p.evaluate("bleEvent(sid,{error:'Aplikacja w tle'})");check('hxHeight','—')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(1000)
