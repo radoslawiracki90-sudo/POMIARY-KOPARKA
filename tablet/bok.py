@@ -6,7 +6,7 @@ def sub(a,b):
  global s
  assert s.count(a)==1,a
  s=s.replace(a,b)
-sub('4.9.16 • Bluetooth','4.9.22 • Bluetooth')
+sub('4.9.16 • Bluetooth','4.9.23 • Bluetooth')
 sub('function hxReset()',Path('bok.js').read_text()+'\nfunction hxReset()')
 sub('a=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);',
     'sensorAngles=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);a=mappedAngles();')
@@ -78,11 +78,27 @@ sub("if(zeroing&&zeroing.last!==count){","if(hx()){controls();return}\n if(zeroi
 sub("count++;receive();","count++;if(hx())trackHX();receive();")
 sub("if((desk()||hx())&&a&&performance.now()-last>1000)offset=zeroing=null;", "if(hx()&&a&&performance.now()-last>=1000)clearHX();else if(desk()&&a&&performance.now()-last>1000)offset=zeroing=null;")
 sub("if(hx()&&a&&performance.now()-last>=1000){offset=zeroing=null;hxPaint()}","if(hx()&&a&&performance.now()-last>=1000){clearHX();hxPaint()}")
-sub('function openBridge(){',"""document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&hx()){clearHX();invalidate();controls()}
+sub('if(id!==ticket||!socket)return',"""if(id!==ticket||!socket)return
+ if(event.raw&&event.stamp!=null&&hx()){
+  if(Tablet.elapsed()-event.stamp>500)return
+  if(nativeStamp!==null&&event.stamp-nativeStamp>=1000){invalidate();controls()}
+  nativeStamp=event.stamp
+ }""")
+sub('function openBridge(){',"""let nativeStamp=null
+document.addEventListener('visibilitychange',()=>{
+ if(!hx())return
+ if(document.hidden){zeroing=null;return}
+ if(nativeStamp!==null&&Tablet.elapsed()-nativeStamp>=1000){invalidate();controls()}
+ hxPaint()
 })
-function openBridge(){""")
-sub('<div id="hxNote" role="status"></div>', '<div id="hxNote" role="status"></div><div id="hxDiag" style="grid-column:1/-1;font-size:13px"></div>')
+function openBridge(){nativeStamp=null;""")
+sub('<div id="hxNote" role="status"></div>', """<div id="hxNote" role="status"></div>
+<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between"><span id="hxDiag" style="font-size:13px"></span><button type="button" style="padding:5px 12px;font-size:15px" id="hxPhoto">Powrót do zera</button></div>""")
+sub('<body>',"""<body><dialog id="hxSheet" style="width:91vw;max-width:1060px;background:#0b1c38;color:white;border:2px solid #4388b6;border-radius:16px;padding:2vw;font: bold clamp(16px,2.4vw,30px) Arial">
+<button type="button" style="float:right;padding:10px 24px" id="hxClose">Zamknij</button>TB216 · Powrót do zera
+<div id="hxInfo" style="color:#67efe1;font-size:.73em;margin:12px 0"></div>
+<table style="width:100%;text-align:right;font:inherit;font-variant-numeric:tabular-nums"><thead style="color:#b4d4ff;font-size:.7em"><tr><th>Od 5 cm</th><th>IMU °</th><th>Wys. cm</th><th>g 3D °</th><th>Żyro °/s</th><th>Próbki</th></tr></thead><tbody id="hxTable"></tbody></table>
+<div style="font-size:.62em;color:#aecbea;margin-top:12px">Średnie z 1 s · g 3D bez znaku · żyroskop RMS · czas od zejścia poniżej 5 cm według IMU</div></dialog>""")
 sub("'Zerowanie… Nie ruszaj wysięgnikiem.'", "'Ustalanie zera · trzymaj nieruchomo przez 3 s'")
 sub("!offset?'Sprawdź H i X. Oprzyj ostrze o ziemię i ustaw zero.'","!offset?(hxMessage||'Sprawdź H i X. Oprzyj ostrze o ziemię i ustaw zero.')")
 sub('<div id="yawBox"', '''<button type="button" id="saveHX" disabled>Zapisz CSV H/X</button><small id="saveHXInfo">Po próbie · zapis może rozłączyć BLE. Plik TB216-obrot-Z.csv</small><div id="yawBox"''')

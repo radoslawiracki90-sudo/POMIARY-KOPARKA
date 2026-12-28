@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  choose(id,i){setTimeout(()=>{bleEvent(id,{connected:'WT901BLE67'});window.data=setInterval(()=>bleEvent(id,{raw:btoa(String.fromCharCode(85,97,0,0,0,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0))}),80)},20)},
  power(id){window.batt=true;bleEvent(id,{raw:btoa(String.fromCharCode(85,113,100,0,134,1,...Array(14).fill(0)))})},
  stop(){clearInterval(window.data)},full(){},save(data){window.csv=data}}""")
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.22.apk').read('assets/index.html')
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.23.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(900)
@@ -36,6 +36,14 @@ with sync_playwright() as pw:
  pos(0);p.wait_for_timeout(3000);check('hxHeight','0,0');check('hxDiag','IMU Δ')
  pos(1.4,0,0,-.02443);p.wait_for_timeout(1600);check('hxHeight','-2,9');check('hxDiag','g 3D (bez znaku) 0,00')
  pos(-35.49,0,0,0,0,0,True);p.wait_for_timeout(1600);check('hxDiag','35,49° · g 3D (bez znaku) 35,')
+ p.evaluate("window.pos=[0];sendAngle(0)")
+ p.wait_for_timeout(550);check('hxHeight','0,0')
+ p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+ check('hxHeight','0,0')
+ p.wait_for_timeout(1200)
+ p.tap('#hxPhoto');check('hxInfo','121,0');check('hxTable','0,00')
+ p.screenshot(path='/tmp/photo.png')
+ p.tap('#hxClose')
  p.evaluate("document.getElementById('saveHX').click()");assert p.evaluate("csv.includes('ref_az') && csv.trim().split('\\n').at(-1).split(';').length===22")
  p.evaluate("bleEvent(sid,{error:'Aplikacja w tle'})");check('hxHeight','—')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(1000)

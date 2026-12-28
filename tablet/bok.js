@@ -63,6 +63,7 @@ function leaveHX(){
 let gravityRef=null, restHX=[], hxMessage=''
 function clearHX(){
  gravityRef=null;restHX=[];hxMessage=''
+ armedHX=false;runHX=null;if($('hxSheet').open)paintRun()
  if(hx()){offset=zeroing=null;liveHX(null)}
 }
 function trackHX(){
@@ -120,6 +121,7 @@ function logHX(){
  const t=rad(delta)
  const height=offset&&Number.isFinite(H+X)?X*Math.sin(t)+H*(1-Math.cos(t)):null
  hxRows[hxCount++%hxRows.length]=[hxSession,count,last,...rawAcc,...rawGyro,...sensorAngles,a[0],offset?.[0],delta,H,X,height,zeroing?1:0,...(gravityRef||[null,null,null])]
+ captureReturn(height,delta)
  $('saveHX').disabled=false
 }
 $('saveHX').onclick=()=>{
@@ -129,3 +131,40 @@ $('saveHX').onclick=()=>{
  }
  Tablet.save('\ufeff'+lines.join('\r\n'))
 }
+
+// Capture a return independent of the display filter. No assumption of ground contact.
+let armedHX=false,runHX=null
+function captureReturn(h,d){
+ if(h===null||!Number.isFinite(h)||!gravityRef)return
+ if(h>12)armedHX=true
+ if(armedHX&&h<=5){
+  armedHX=false
+  runHX={start:last,ref:gravityRef,bins:[],H:num('hxH'),X:num('hxX')}
+ }
+ if(!runHX)return
+ const sec=Math.floor((last-runHX.start)/1000)
+ if(sec<0||sec>60)return
+ const b=runHX.bins[sec]??={n:0,g:[0,0,0],h:0,d:0,w:0}
+ b.n++;b.h+=h;b.d+=d;b.w+=Math.hypot(...rawGyro)**2
+ rawAcc.forEach((v,i)=>b.g[i]+=v)
+ if($('hxSheet').open&&last-(runHX.paint||0)>300)paintRun()
+}
+function paintRun(){
+ const r=runHX
+ $('hxInfo').textContent=r?'H '+fmt(r.H,1)+' · X '+fmt(r.X,1)+' · '+Math.min(60,Math.floor((last-r.start)/1000))+' / 60 s':'Po zerowaniu podnieś powyżej 12 cm i opuść poniżej 5 cm.'
+ $('hxTable').innerHTML=''
+ if(!r)return
+ r.paint=last
+ for(const sec of [1,2,5,10,20,40,60]){
+  const b=r.bins[sec-1]
+  const ok=b&&last-r.start>=1000*sec
+  const g=ok?vectorDistance(r.ref,b.g.map(v=>v/b.n)):null
+  const cells=ok?[fmt(b.d/b.n,2),fmt(b.h/b.n,2),g===null?'—':fmt(g,2),fmt(Math.sqrt(b.w/b.n),2),b.n]:Array(5).fill('—')
+  const row=$('hxTable').insertRow()
+  for(const v of [sec+' s',...cells]){
+   const td=row.insertCell();td.textContent=v;td.style.padding='.18em';td.style.color=row.cells.length===3?'#6df5cf':'white'
+  }
+ }
+}
+$('hxPhoto').onclick=()=>{paintRun();$('hxSheet').showModal()}
+$('hxClose').onclick=()=>$('hxSheet').close()

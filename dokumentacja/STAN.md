@@ -1,5 +1,7 @@
 # Gdzie skończyliśmy
 
+**[TB216 Bok 4.9.23](TB216.md)** • Ekran „Powrót do zera” do zdjęcia telefonem i usługa Android dla BLE w tle. Sprawdzić na tablecie blokadę ekranu i jeden powrót na grunt. Przyczyna powolnego spadku kąta pozostaje do potwierdzenia.
+
 **[TB216 Bok 4.9.22](TB216.md)** • Porównanie IMU z kątem 3D z akcelerometru i zapis CSV w Opcjach. Wysokość bez zmian. Potrzebny zapis pełnego powrotu na ziemię, żeby ustalić źródło stabilizacji.
 
 **[TB216 Bok 4.9.21](TB216.md)** • Diagnostyka zera po przerwie BLE. H 56,5 cm i X 121 cm. Przy nieruchomej łyżce porównać IMU Δ i g Δ tuż po zerowaniu oraz po minucie. Nie stosować do prowadzenia wykopu.
