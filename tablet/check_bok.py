@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  choose(id,i){setTimeout(()=>{bleEvent(id,{connected:'WT901BLE67'});window.data=setInterval(()=>bleEvent(id,{raw:btoa(String.fromCharCode(85,97,0,0,0,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0))}),80)},20)},
  power(id){window.batt=true;bleEvent(id,{raw:btoa(String.fromCharCode(85,113,100,0,134,1,...Array(14).fill(0)))})},
  stop(){clearInterval(window.data)},full(){},save(){}}""")
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.17.apk').read('assets/index.html')
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.18.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(900)
@@ -27,6 +27,10 @@ with sync_playwright() as pw:
   s=p.inner_text('#'+key); print(key,s,errors[:1]);assert value in s
  pos(179)
  p.tap('#flat489',timeout=3000);check('cm489','0,0')
+ assert not p.is_visible('#rangeWarn')
+ check('flat489','Zero ustawione')
+ pos(-161,0,20);check('cm489','5,1');check('dir489','Ruch');assert p.is_disabled('#flat489')
+ pos(179);check('cm489','0,0')
  pos(-151);check('cm489','7,5');assert p.input_value('#roll')=='0'
  pos(149);check('cm489','-7,5')
  p.select_option('#mount','hx')
