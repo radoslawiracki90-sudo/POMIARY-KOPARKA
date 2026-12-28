@@ -58,7 +58,7 @@ function leaveHX(){
  document.body.classList.remove('hxWait')
 }
 
-// Compare WIT orientation against the gravity vector in the same sensor plane.
+// Compare WIT orientation against the gravity vector in three dimensions.
 // Diagnostic only. No feedback from acceleration into the working height.
 let gravityRef=null, restHX=[], hxMessage=''
 function clearHX(){
@@ -66,10 +66,9 @@ function clearHX(){
  if(hx()){offset=zeroing=null;liveHX(null)}
 }
 function trackHX(){
- const [x,y]=rawAcc
  const stationary=Math.hypot(...rawGyro)<=2&&Math.abs(Math.hypot(...rawAcc)-1)<.09&&Math.abs(a[1])<=20
  if(!stationary||last-(restHX[restHX.length-1]?.time??last)>450)restHX=[]
- if(stationary)restHX.push({time:last,g:deg(Math.atan2(x,y))})
+ if(stationary)restHX.push({time:last,g:rawAcc})
  while(restHX.length&&last-restHX[0].time>900)restHX.shift()
  if(!zeroing)return
  const z=zeroing
@@ -89,7 +88,7 @@ function trackHX(){
  const n=Math.floor(z.values.length/3)
  const change=z.values.slice(-n).reduce((s,r,i)=>s+wrap(r.angle-z.values[i].angle),0)/n
  if(Math.abs(change)>.05){z.values.shift();return}
- gravityRef=mean('g');offset=[mean('angle'),mean('lean'),0];zeroing=null
+ gravityRef=meanVector(z.values);offset=[mean('angle'),mean('lean'),0];zeroing=null
  note('Zero H/X zapisane.')
 }
 function reportHX(ready){
@@ -97,7 +96,36 @@ function reportHX(ready){
  if(!ready){out.textContent='';return}
  const angle=-wrap(a[0]-offset[0])
  const ok=restHX.length>=4&&last-restHX[0].time>=600&&gravityRef!==null
- const grav=ok?-restHX.reduce((s,r)=>s+wrap(r.g-gravityRef),0)/restHX.length:null
- out.textContent='IMU Δ '+fmt(angle,2)+'° · g Δ '+(ok?fmt(grav,2)+'°':'—')
- out.style.color=ok&&Math.abs(wrap(grav-angle))>.35?'#ff9b72':'#afd0db'
+ const grav=ok?vectorDistance(gravityRef,meanVector(restHX)):null
+ out.textContent='IMU Δ '+fmt(angle,2)+'° · g 3D (bez znaku) '+(grav!==null?fmt(grav,2)+'°':'—')
+ out.style.color=grav!==null&&Math.abs(grav-Math.abs(angle))>.35?'#ff9b72':'#afd0db'
+}
+function meanVector(samples){
+ const v=[0,0,0]
+ for(const s of samples)for(let i=0;i<3;i++)v[i]+=s.g[i]/samples.length
+ return v
+}
+function vectorDistance(a,b){
+ if(Math.hypot(...a)<.85||Math.hypot(...b)<.85)return null
+ const [x,y,z]=a,[u,v,w]=b
+ return deg(Math.atan2(Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u),x*u+y*v+z*w))
+}
+
+// Local, bounded capture of decoded BLE frames, retained across a disconnect.
+const hxRows=new Array(24000)
+let hxCount=0,hxSession=0
+function logHX(){
+ const delta=offset?-wrap(a[0]-offset[0]):null
+ const H=num('hxH'),X=num('hxX')
+ const t=rad(delta)
+ const height=offset&&Number.isFinite(H+X)?X*Math.sin(t)+H*(1-Math.cos(t)):null
+ hxRows[hxCount++%hxRows.length]=[hxSession,count,last,...rawAcc,...rawGyro,...sensorAngles,a[0],offset?.[0],delta,H,X,height,zeroing?1:0,...(gravityRef||[null,null,null])]
+ $('saveHX').disabled=false
+}
+$('saveHX').onclick=()=>{
+ const lines=['sesja;nr;czas_ms;ax_g;ay_g;az_g;gx_dps;gy_dps;gz_dps;roll;pitch;yaw;bok_deg;zero_deg;delta_deg;H_cm;X_cm;obliczenie_cm;zerowanie;ref_ax;ref_ay;ref_az']
+ for(let i=Math.max(0,hxCount-hxRows.length);i<hxCount;i++){
+  lines.push(hxRows[i%hxRows.length].map(n=>Number.isFinite(n)?String(+n.toFixed(6)).replace('.',','):'').join(';'))
+ }
+ Tablet.save('\ufeff'+lines.join('\r\n'))
 }

@@ -11,18 +11,18 @@ with sync_playwright() as pw:
  search(id){window.sid=id;setTimeout(()=>bleEvent(id,{devices:['WT901BLE67']}),50)},
  choose(id,i){setTimeout(()=>{bleEvent(id,{connected:'WT901BLE67'});window.data=setInterval(()=>bleEvent(id,{raw:btoa(String.fromCharCode(85,97,0,0,0,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0))}),80)},20)},
  power(id){window.batt=true;bleEvent(id,{raw:btoa(String.fromCharCode(85,113,100,0,134,1,...Array(14).fill(0)))})},
- stop(){clearInterval(window.data)},full(){},save(){}}""")
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.21.apk').read('assets/index.html')
+ stop(){clearInterval(window.data)},full(){},save(data){window.csv=data}}""")
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.22.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(900)
- p.evaluate("""()=>{clearInterval(window.data);window.sendAngle=(d,z=0,g=0,shock=0,heading=0,lean=0)=>{
+ p.evaluate("""()=>{clearInterval(window.data);window.sendAngle=(d,z=0,g=0,shock=0,heading=0,lean=0,third=false)=>{
  let a=new Uint8Array(20),v=new DataView(a.buffer);a.set([85,97])
  // Euler representation changes across native pitch +/-90.
  const flip=Math.abs(d)>90
  const pitch=flip?d-Math.sign(d)*180:-d
  const yaw=flip?heading-180:heading
- ;[(Math.sin(d*Math.PI/180)+shock)*2048,Math.cos(d*Math.PI/180)*2048,z*2048,0,0,g*16,((flip?-90:90)+lean)*32768/180,pitch*32768/180,yaw*32768/180].forEach((x,i)=>v.setInt16(2+i*2,Math.round(x),true))
+ ;[((third?0:Math.sin(d*Math.PI/180))+shock)*2048,Math.cos(d*Math.PI/180)*2048, (third?Math.sin(d*Math.PI/180):z)*2048,0,0,g*16,((flip?-90:90)+lean)*32768/180,pitch*32768/180,yaw*32768/180].forEach((x,i)=>v.setInt16(2+i*2,Math.round(x),true))
  bleEvent(sid,{raw:btoa(String.fromCharCode(...a))})}
  window.pos=[0];window.data=setInterval(()=>sendAngle(...pos),70)}""")
  def pos(*args):
@@ -34,7 +34,9 @@ with sync_playwright() as pw:
  pos(0);p.tap('#hxStart');pos(.2);check('hxHeight','—')
  pos(.4);check('hxHeight','—')
  pos(0);p.wait_for_timeout(3000);check('hxHeight','0,0');check('hxDiag','IMU Δ')
- pos(1.4,0,0,-.02443);p.wait_for_timeout(1600);check('hxHeight','-2,9');check('hxDiag','g Δ 0,00')
+ pos(1.4,0,0,-.02443);p.wait_for_timeout(1600);check('hxHeight','-2,9');check('hxDiag','g 3D (bez znaku) 0,00')
+ pos(-35.49,0,0,0,0,0,True);p.wait_for_timeout(1600);check('hxDiag','35,49° · g 3D (bez znaku) 35,')
+ p.evaluate("document.getElementById('saveHX').click()");assert p.evaluate("csv.includes('ref_az') && csv.trim().split('\\n').at(-1).split(';').length===22")
  p.evaluate("bleEvent(sid,{error:'Aplikacja w tle'})");check('hxHeight','—')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(1000)
  check('hxHeight','—')

@@ -6,7 +6,7 @@ def sub(a,b):
  global s
  assert s.count(a)==1,a
  s=s.replace(a,b)
-sub('4.9.16 • Bluetooth','4.9.21 • Bluetooth')
+sub('4.9.16 • Bluetooth','4.9.22 • Bluetooth')
 sub('function hxReset()',Path('bok.js').read_text()+'\nfunction hxReset()')
 sub('a=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);',
     'sensorAngles=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);a=mappedAngles();')
@@ -85,4 +85,8 @@ function openBridge(){""")
 sub('<div id="hxNote" role="status"></div>', '<div id="hxNote" role="status"></div><div id="hxDiag" style="grid-column:1/-1;font-size:13px"></div>')
 sub("'Zerowanie… Nie ruszaj wysięgnikiem.'", "'Ustalanie zera · trzymaj nieruchomo przez 3 s'")
 sub("!offset?'Sprawdź H i X. Oprzyj ostrze o ziemię i ustaw zero.'","!offset?(hxMessage||'Sprawdź H i X. Oprzyj ostrze o ziemię i ustaw zero.')")
+sub('<div id="yawBox"', '''<button type="button" id="saveHX" disabled>Zapisz CSV H/X</button><small id="saveHXInfo">Po próbie · zapis może rozłączyć BLE. Plik TB216-obrot-Z.csv</small><div id="yawBox"''')
+sub('body.hxm #app{display:block', 'body:not(.hxm) #saveHX,body:not(.hxm) #saveHXInfo{display:none}body.hxm #app{display:block')
+sub("if(hx())trackHX();","if(hx()){trackHX();logHX()}")
+sub("function openBridge(){","function openBridge(){hxSession++;")
 Path(sys.argv[1]).write_text(s)

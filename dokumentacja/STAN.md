@@ -1,5 +1,7 @@
 # Gdzie skończyliśmy
 
+**[TB216 Bok 4.9.22](TB216.md)** • Porównanie IMU z kątem 3D z akcelerometru i zapis CSV w Opcjach. Wysokość bez zmian. Potrzebny zapis pełnego powrotu na ziemię, żeby ustalić źródło stabilizacji.
+
 **[TB216 Bok 4.9.21](TB216.md)** • Diagnostyka zera po przerwie BLE. H 56,5 cm i X 121 cm. Przy nieruchomej łyżce porównać IMU Δ i g Δ tuż po zerowaniu oraz po minucie. Nie stosować do prowadzenia wykopu.
 
 **[TB216 Bok 4.9.20](TB216.md)** • Test na maszynie z USB w prawo. H 56,5 cm, X 121 cm. Wysokość na żywo z modelem na głównym ekranie. Po instalacji sprawdzić wymiary, ustawić zero na ziemi i zweryfikować wysokość niezależnie.
