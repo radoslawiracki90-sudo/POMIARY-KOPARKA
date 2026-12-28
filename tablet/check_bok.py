@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  choose(id,i){setTimeout(()=>{bleEvent(id,{connected:'WT901BLE67'});window.data=setInterval(()=>bleEvent(id,{raw:btoa(String.fromCharCode(85,97,0,0,0,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0))}),80)},20)},
  power(id){window.batt=true;bleEvent(id,{raw:btoa(String.fromCharCode(85,113,100,0,134,1,...Array(14).fill(0)))})},
  stop(){clearInterval(window.data)},full(){},save(data){window.csv=data}}""")
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.24.apk').read('assets/index.html')
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.25.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(900)

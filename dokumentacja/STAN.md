@@ -1,5 +1,7 @@
 # Gdzie skończyliśmy
 
+**[TB216 Bok 4.9.25](TB216.md)** • Szybkie połączenie z ostatnim czujnikiem po naciśnięciu Bluetooth, lista WT i korekta 4.9.24. Do sprawdzenia na Androidzie ponowne łączenie i wysokość na postoju. H 56,5 i X 121 bez zmian.
+
 **[TB216 Bok 4.9.24](TB216.md)** • Testowa korekta kąta przy powrocie do poziomu odniesienia z użyciem kierunku grawitacji. Potrzebna próba na TB216 ze stabilnym mocowaniem, przy gruncie i tuż nad nim. Sprawdzić również BLE w tle.
 
 **[TB216 Bok 4.9.23](TB216.md)** • Ekran „Powrót do zera” do zdjęcia telefonem i usługa Android dla BLE w tle. Sprawdzić na tablecie blokadę ekranu i jeden powrót na grunt. Przyczyna powolnego spadku kąta pozostaje do potwierdzenia.

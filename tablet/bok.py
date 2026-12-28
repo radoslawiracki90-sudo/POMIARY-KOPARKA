@@ -6,7 +6,7 @@ def sub(a,b):
  global s
  assert s.count(a)==1,a
  s=s.replace(a,b)
-sub('4.9.16 • Bluetooth','4.9.24 • Bluetooth')
+sub('4.9.16 • Bluetooth','4.9.25 • Bluetooth')
 sub('function hxReset()',Path('bok.js').read_text()+'\nfunction hxReset()')
 sub('a=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);',
     'sensorAngles=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);a=mappedAngles();')
@@ -105,4 +105,14 @@ sub('<div id="yawBox"', '''<button type="button" id="saveHX" disabled>Zapisz CSV
 sub('body.hxm #app{display:block', 'body:not(.hxm) #saveHX,body:not(.hxm) #saveHXInfo{display:none}body.hxm #app{display:block')
 sub("if(hx())trackHX();","if(hx()){trackHX();logHX()}")
 sub("function openBridge(){","function openBridge(){hxSession++;")
+sub(" const list=$('deviceList')", """ let found=[],all=false,finished=false,previous=''
+ const list=$('deviceList')""")
+i=s.index('  if(msg.devices){')
+j=s.index('  if(msg.connected){dev=',i)
+s=s[:i]+Path('bok/picker.js').read_text()+s[j:]
+sub("if(msg.connected){dev=", "if(msg.connected){phase='live';if($('pickBle').open)$('pickBle').close();dev=")
+sub('count++;if(hx()){trackHX();logHX()}', 'count++;if(count===1&&socket)Tablet.remember?.(ticket);if(hx()){trackHX();logHX()}')
+# The picker is parsed after the reference page registers its general close handlers.
+sub("$('pickBle').onclose=", """$('pickBle').querySelector('.close').onclick=()=>$('pickBle').close()
+$('pickBle').onclose=""")
 Path(sys.argv[1]).write_text(s)
