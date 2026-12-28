@@ -1,5 +1,7 @@
 # Gdzie skończyliśmy
 
+**[TB216 Bok 4.9.20](TB216.md)** • Test na maszynie z USB w prawo. H 56,5 cm, X 121 cm. Wysokość na żywo z modelem na głównym ekranie. Po instalacji sprawdzić wymiary, ustawić zero na ziemi i zweryfikować wysokość niezależnie.
+
 **[TB216 Bok 4.9.19](TB216.md)** • Boczne mocowanie przez przeliczenie orientacji WIT. Przywrócono zerowanie i wskazania Biurka z 4.9.16. Pozostaje próba fizyczna powrotu do poziomu.
 
 **[TB216 Bok 4.9.18](TB216.md)** • Poprawiono komunikat po zerowaniu i przywrócono podgląd podczas ruchu w Biurku. Test BLE w symulacji przeszedł. Następny krok to sprawdzenie na tablecie i rzeczywistej poziomicy.
