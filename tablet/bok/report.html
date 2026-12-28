@@ -1,0 +1,26 @@
+<style>
+#hxSurvey{width:95vw;max-width:1320px;max-height:93dvh;padding:1.6vw;background:#091831;color:#eef6ff;border:1px solid #467cb0;border-radius:18px;font:600 clamp(14px,1.7vw,23px) Arial;box-sizing:border-box}
+#hxSurvey::backdrop{background:#010a18ce}
+#hxSurvey header,#hxSurvey footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:none;position:static;padding:0}
+#hxSurvey header strong,#hxSurveySummary{margin-right:auto}
+#hxSurvey select{background:#193454;color:white;border:1px solid #467cb0;border-radius:8px}#hxSurvey button,#hxSurvey select{width:auto;padding:9px 14px;font:inherit;font-size:.85em}
+#hxSurvey table{width:100%;border-collapse:collapse;font:inherit;text-align:right;margin-bottom:12px;font-variant-numeric:tabular-nums}
+#hxSurvey th,#hxSurvey td{padding:.35em .32em;white-space:nowrap;text-align:right}
+#hxSurvey th{font-size:.77em;color:#aed0f5;background:#162e54}
+#hxSurvey tr:nth-child(even){background:#102341}
+#hxSurvey td:nth-child(4),#hxSurveyStatus{color:#65f4cf}
+#hxSurvey input{width:5.1em;background:#1a3358;text-align:center;padding:.18em;border:1px solid #5281b8;color:white;font:inherit}
+#hxSurvey input[aria-invalid=true]{border-color:#ff8259}
+#hxSurveyStatus{margin:1em 0;white-space:pre-wrap}
+#hxSurveySummary{color:#ffdc89;font-size:.9em}
+#hxSurveyHelp{font-size:.74em;color:#aed0f5;margin-top:12px}
+#hx485 #hxReport,#hx485 #hxPhoto{width:auto;white-space:nowrap;padding:6px 9px;font-size:14px}
+#hx485 #hxReport{background:#64f3dc;color:#062131}
+</style>
+<dialog id="hxSurvey">
+<header><strong>TB216 · Raport z testu</strong><select id="hxSurveySeries" aria-label="Seria pomiarów"></select><button id="hxSurveyMode">Czujnik</button><button id="hxSurveyClose">Zamknij</button></header>
+<div id="hxSurveyStatus"></div>
+<table><thead><tr id="hxSurveyHead"></tr></thead><tbody id="hxSurveyRows"></tbody></table>
+<footer><span id="hxSurveySummary"></span><button id="hxSurveyPrev">‹</button><span id="hxSurveyPage"></span><button id="hxSurveyNext">›</button></footer>
+<div id="hxSurveyHelp"></div>
+</dialog>

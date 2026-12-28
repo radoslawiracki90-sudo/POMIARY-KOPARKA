@@ -1,10 +1,10 @@
 set -eu
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KS_PASS:?}"
 dir=$(mktemp -d)
-out="$(pwd)/../wydania/TB216-Bok-4.9.25.apk"
+out="$(pwd)/../wydania/TB216-Bok-4.9.26.apk"
 mkdir "$dir/assets"
 python bok.py "$dir/assets/index.html"
-sed 's/pl.tb216.tablet"/pl.tb216.tablet.bok"/;s/".MainActivity"/"pl.tb216.tablet.MainActivity"/;s/40916/40925/;s/4.9.16/4.9.25/;s/TB216 3D/TB216 Bok/' AndroidManifest.xml > "$dir/AndroidManifest.xml"
+sed 's/pl.tb216.tablet"/pl.tb216.tablet.bok"/;s/".MainActivity"/"pl.tb216.tablet.MainActivity"/;s/40916/40926/;s/4.9.16/4.9.26/;s/TB216 3D/TB216 Bok/' AndroidManifest.xml > "$dir/AndroidManifest.xml"
 python bok/android.py "$dir"
 aapt2 compile --dir res -o "$dir/res.zip"
 aapt2 link -I "$ANDROID_JAR" --manifest "$dir/AndroidManifest.xml" -A "$dir/assets" -o "$dir/raw.apk" "$dir/res.zip"

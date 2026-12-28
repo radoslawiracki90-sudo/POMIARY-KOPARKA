@@ -6,7 +6,7 @@ def sub(a,b):
  global s
  assert s.count(a)==1,a
  s=s.replace(a,b)
-sub('4.9.16 • Bluetooth','4.9.25 • Bluetooth')
+sub('4.9.16 • Bluetooth','4.9.26 • Bluetooth')
 sub('function hxReset()',Path('bok.js').read_text()+'\nfunction hxReset()')
 sub('a=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);',
     'sensorAngles=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);a=mappedAngles();')
@@ -115,4 +115,10 @@ sub('count++;if(hx()){trackHX();logHX()}', 'count++;if(count===1&&socket)Tablet.
 # The picker is parsed after the reference page registers its general close handlers.
 sub("$('pickBle').onclose=", """$('pickBle').querySelector('.close').onclick=()=>$('pickBle').close()
 $('pickBle').onclose=""")
+sub('<body>', '<body>'+Path('bok/report.html').read_text())
+sub('id="hxPhoto">Powrót do zera</button>', 'id="hxPhoto">Powrót do zera</button><button id="hxReport" type="button">Raport z testu</button>')
+sub('function hxReset()',Path('bok/report.js').read_text()+'\nfunction hxReset()')
+sub('function clearHX(){',"function clearHX(){fieldTestHX.reset();$('hxReport').textContent='Raport z testu'")
+sub("note('Zero H/X zapisane.')","fieldTestHX.start();note('Zero H/X zapisane.')")
+sub('trackHX();logHX()', 'trackHX();logHX();fieldTestHX.capture()')
 Path(sys.argv[1]).write_text(s)

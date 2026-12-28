@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  p.add_init_script("""window.Tablet={
  search(id){window.sid=id},choose(id,i){window.chosen=i},stop(){},power(){},
  remember(id){window.saved=id},scanInstead(id){bleEvent(id,{scanning:true})}}""")
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.25.apk').read('assets/index.html')
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.26.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  def event(**kwargs):p.evaluate('m=>bleEvent(sid,m)',kwargs)
