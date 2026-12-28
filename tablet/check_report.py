@@ -6,7 +6,7 @@ with sync_playwright() as pw:
  errors=[]
  p.on('pageerror',lambda e: errors.append(str(e)))
  p.set_default_timeout(14000)
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.26.apk').read('assets/index.html')
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.27.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  p.click('#hxReport')
@@ -21,12 +21,12 @@ with sync_playwright() as pw:
  assert '8,0°' in p.inner_text('#hxSurveyStatus')
  p.locator('#hxSurveyRows input').first.fill('33,4')
  assert '(1)' in p.inner_text('#hxSurveySummary')
- p.screenshot(path='/tmp/report26.png')
+ p.screenshot(path='/tmp/report27.png')
  p.click('#hxSurveyNext');assert p.locator('#hxSurveyRows tr').count()==1
  p.click('#hxSurveyPrev');p.click('#hxSurveyMode')
  assert 'Ax g' in p.inner_text('#hxSurveyHead')
  p.set_viewport_size({'width':1024,'height':600})
- p.screenshot(path='/tmp/details26.png')
+ p.screenshot(path='/tmp/details27.png')
  p.reload();p.click('#hxReport')
  assert p.locator('#hxSurveyRows input').first.input_value()=='33,4'
  assert not errors,errors

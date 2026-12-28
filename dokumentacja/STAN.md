@@ -1,5 +1,7 @@
 # Gdzie skończyliśmy
 
+**[TB216 Bok 4.9.27](TB216.md)** • Testowe łączenie wysokości H/X i 3D z rozpoznawaniem kierunku ruchu. Porównać obie strony ruchu przy identycznej geometrii, jednym zerowaniu i niezależnym odniesieniu. Wagi są eksperymentalne.
+
 **[TB216 Bok 4.9.26](TB216.md)** • Raport z testu z postojami, miarką i szacowaniem przechyłu płaszczyzny z grawitacji. Porównanie 3D tylko w raporcie. Test terenowy po jednym zerowaniu przy H 56,5 i zmierzonym X. Nie poziomować koparki specjalnie do testu.
 
 **[TB216 Bok 4.9.25](TB216.md)** • Szybkie połączenie z ostatnim czujnikiem po naciśnięciu Bluetooth, lista WT i korekta 4.9.24. Do sprawdzenia na Androidzie ponowne łączenie i wysokość na postoju. H 56,5 i X 121 bez zmian.

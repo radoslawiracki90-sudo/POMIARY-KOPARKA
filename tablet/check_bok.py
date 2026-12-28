@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  choose(id,i){setTimeout(()=>{bleEvent(id,{connected:'WT901BLE67'});window.data=setInterval(()=>bleEvent(id,{raw:btoa(String.fromCharCode(85,97,0,0,0,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0))}),80)},20)},
  power(id){window.batt=true;bleEvent(id,{raw:btoa(String.fromCharCode(85,113,100,0,134,1,...Array(14).fill(0)))})},
  stop(){clearInterval(window.data)},full(){},save(data){window.csv=data}}""")
- html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.26.apk').read('assets/index.html')
+ html=zipfile.ZipFile('../wydania/TB216-Bok-4.9.27.apk').read('assets/index.html')
  p.route('https://tb216.invalid/**',lambda r:r.fulfill(body=html,content_type='text/html;charset=utf-8'))
  p.goto('https://tb216.invalid/')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(900)
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
  const yaw=flip?heading-180:heading
  ;[((third?0:Math.sin(d*Math.PI/180))+shock)*2048,Math.cos(d*Math.PI/180)*2048, (third?Math.sin(d*Math.PI/180):z)*2048,0,0,g*16,((flip?-90:90)+lean)*32768/180,pitch*32768/180,yaw*32768/180].forEach((x,i)=>v.setInt16(2+i*2,Math.round(x),true))
  bleEvent(sid,{raw:btoa(String.fromCharCode(...a))})}
- window.pos=[0];window.data=setInterval(()=>sendAngle(...pos),70)}""")
+ window.pos=[0];window.data=setInterval(()=>{sendAngle(...pos);sendAngle(...pos)},50)}""")
  def pos(*args):
   p.evaluate('v=>window.pos=v',args);p.wait_for_timeout(1100)
  def check(key,value):
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  pos(.4);check('hxHeight','—')
  pos(0);p.wait_for_timeout(3000);check('hxHeight','0,0');check('hxDiag','IMU Δ')
  pos(1.4,0,0,-.02443);p.wait_for_timeout(1600);check('hxHeight','-2,9');check('hxDiag','g 3D (bez znaku) 0,00')
- pos(-35.49,0,0,0,0,0,True);p.wait_for_timeout(1600);check('hxDiag','35,49° · g 3D (bez znaku) 35,')
+ pos(-35.49,0,0,0,0,0,True);p.wait_for_timeout(1600);check('hxDiag','nauka 3D · IMU 35,49°')
  p.evaluate("window.pos=[0];sendAngle(0)")
  p.wait_for_timeout(550);check('hxHeight','0,0')
  p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
  p.evaluate("bleEvent(sid,{error:'Aplikacja w tle'})");check('hxHeight','—')
  p.tap('#connect');p.tap('#deviceList button');p.wait_for_timeout(1000)
  check('hxHeight','—')
- p.evaluate('clearInterval(window.data);window.pos=[0];window.data=setInterval(()=>sendAngle(...pos),70)')
+ p.evaluate('clearInterval(window.data);window.pos=[0];window.data=setInterval(()=>{sendAngle(...pos);sendAngle(...pos)},50)')
  pos(0);p.tap('#hxStart');pos(0);p.wait_for_timeout(3000);check('hxHeight','0,0')
  for angle in [-5,-10,-15,-21.6,-10,0,5]:
   pos(angle,0,20)

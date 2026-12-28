@@ -43,12 +43,41 @@ const fieldTestHX=(()=>{
   if(test.rows.filter(r=>!evaluate(r)).length>test.rows.length*.2)return bad
   return {tilt,evaluate}
  }
+ // A direction change requires a real excursion from the most recent extremum.
+ // Weights are trial settings, never fitted to the operator's tape entries.
+ let model=null,direction=0,peak=0,weight=0,deltaH=0
+ function follow(angle){
+  if(angle-peak>.38)direction=1
+  if(angle-peak<-.38)direction=-1
+  if(direction)peak=direction>0?Math.max(peak,angle):Math.min(peak,angle)
+ }
+ function combine(r,m){
+  if(!m||r.near||!r.dir||Math.abs(r.angle)<3||r.rms>1.1||r.spread>.22||r.drift>.18)return 0
+  const limit=r.dir>0 ? .50 : .65
+  const noise=Math.max(r.rms/1.1,r.spread/.22,r.drift/.18)
+  return limit*Math.min(1,Math.max(0,(1-noise)/.25))
+ }
+ function apply(r){
+  const m=model?.evaluate?.(r)
+  weight=combine(r,m)
+  deltaH=weight?(m.h-r.h)*weight:0
+  return m
+ }
+ function clearBlend(){weight=deltaH=0}
+ function adjustment(){return deltaH}
+ function label(){
+  if(!active)return ''
+  const arrow=direction>0?'↑':direction<0?'↓':''
+  return weight?'MIX '+arrow+' · 3D '+Math.round(100*weight)+'%':
+   'H/X '+arrow+(model?.evaluate?' · 3D gotowe':' · nauka 3D')
+ }
  let tests=[],active=null,selected=0,page=0,detail=false,samples=[],tick=0,dirty=false
  let armed=false,depart=0,extreme=0,prev=0
  const key='tb216.hx.test.26'
  try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))tests=saved}catch{}
  const store=()=>{try{localStorage.setItem(key,JSON.stringify(tests))}catch{dirty=true}}
  function reset(){
+  model=null;direction=peak=0;clearBlend()
   active=null;samples=[];armed=false;tick=0;prev=extreme=0
  }
  function start(){
@@ -61,19 +90,22 @@ const fieldTestHX=(()=>{
   const imu=-wrap(a[0]-offset[0]),angle=restAngleHX??imu
   if(!Number.isFinite(imu)||!Number.isFinite(angle))return
   const speed=Math.hypot(...rawGyro)
+  follow(imu)
+  const near=restAngleHX!==null
+  if(near||speed>2||Math.abs(angle-prev)>.32||Math.abs(Math.hypot(...rawAcc)-1)>.09)clearBlend()
   if(!armed&&Math.abs(angle-prev)>.32&&Math.abs(angle-prev)<1.7&&speed<1.1&&active.rows.length){
    const delta=vectorDistance(active.rows[active.rows.length-1].g,rawAcc)
    if(delta!==null&&delta<.25)return
   }
   if(Math.abs(angle-prev)>.32||speed>2){
-   if(!armed){armed=true;extreme=prev;depart=last}
+   if(!armed){armed=true;extreme=prev;depart=last;samples=[];clearBlend()}
    if(Math.abs(angle-prev)>Math.abs(extreme-prev))extreme=angle
   }
-  if(!armed)return
+  if(!armed&&!model?.evaluate)return
   if(last-(samples.at(-1)?.time??last)>350||speed>2||Math.abs(Math.hypot(...rawAcc)-1)>.09||Math.abs(a[1])>20){
-   samples=[];depart=last;return
+   clearBlend();samples=[];depart=last;return
   }
-  samples.push({time:last,g:rawAcc,speed,imu,angle})
+  samples.push({time:last,g:rawAcc,speed,imu,angle,near})
   while(samples.length&&last-samples[0].time>1400)samples.shift()
   if(last-tick<100)return
   tick=last
@@ -83,19 +115,28 @@ const fieldTestHX=(()=>{
   const drift=vectorDistance(meanVector(samples.slice(0,k)),meanVector(samples.slice(-k)))
   const spread=Math.max(...samples.map(v=>v.angle))-Math.min(...samples.map(v=>v.angle))
   if(drift===null||drift>.18||spread>.22||rms>1.1||Math.abs(Math.hypot(...g)-1)>.04){
-   return
+   clearBlend();return
   }
   const d=mean(p=>p.angle)
+  const candidate={imu:mean(p=>p.imu),angle:d,g,rms,spread,drift,near:samples.some(p=>p.near),
+   dir:direction,h:rise(active.H,active.X,rad(d))}
+  if(!armed){apply(candidate);return}
   if((Math.abs(d-prev)<.25&&Math.abs(extreme-prev)<1)||(active.rows.length&&vectorDistance(active.rows[active.rows.length-1].g,g)<.18&&Math.abs(extreme-prev)<1.7)){armed=false;return}
   if(!active.rows.length){
    tests.unshift(active);tests.length=Math.min(10,tests.length)
   }
   const delta=d-prev
-  const row={g,imu:mean(p=>p.imu),angle:d,up:Math.abs(delta)>.25?delta>0:extreme<prev,
-   h:rise(active.H,active.X,rad(d)),rms,spread,ms:last-depart,n,real:''}
+  const row={...candidate,up:direction?direction>0:delta>0,ms:last-depart,n,real:''}
   active.rows.push(row)
   if(active.rows.length>150)active.rows.shift()
-  armed=false;prev=extreme=d;depart=last;samples=[]
+  model=fit(active)
+  const m=apply(row)
+  row.combined=row.h+deltaH
+  row.weight=weight
+  row.spatial=m?.h??null
+  row.spatialAngle=m?.t??null
+  row.effect=m?.effect??null
+  armed=false;prev=extreme=d;depart=last
   store()
   $('hxReport').textContent='Raport · '+active.rows.length
   if($('hxSurvey').open&&document.activeElement?.tagName!=='INPUT')open()
@@ -114,17 +155,25 @@ const fieldTestHX=(()=>{
   if(!test?.rows.length){$('hxSurveyHelp').textContent='';title.textContent=(active?'Zero zapisane.':'Wyzeruj na ziemi.')+' Ruszaj tylko wysięgnikiem i zatrzymuj na 2–3 s.';return}
   const model=fit(test)
   title.textContent='H '+fmt(test.H,1)+' · X '+fmt(test.X,1)+' cm    /    '+(model.evaluate?'Szacowany przechył płaszczyzny '+fmt(model.tilt,1)+'°':model.msg)
-  const head=detail?['#','IMU °','3D °','Ax g','Ay g','Az g','RMS °/s','Rozrzut °','Czas s','Wpływ mm']:['#','Kąt °','H/X cm','3D cm','Δ mm','Miarka cm','Błąd H/X mm','Błąd 3D mm']
+  const head=detail?['#','IMU °','3D °','Ax g','Ay g','Az g','RMS °/s','Rozrzut °','Czas s','Wpływ mm']:['#','H/X cm','3D cm','MIX cm','% 3D','Miarka cm','H/X mm','3D mm','MIX mm']
   for(const name of head){const th=document.createElement('th');th.textContent=name;$('hxSurveyHead').append(th)}
-  const computed=test.rows.map(r=>model.evaluate?.(r))
+  const computed=test.rows.map(r=>r.spatial!=null?{h:r.spatial,t:r.spatialAngle,effect:r.effect}:model.evaluate?.(r))
   function summary(){
-   let a=0,b=0,n=0
-   test.rows.forEach((r,i)=>{
-    const g=computed[i]
-    if(r.real===''||!g)return
-    n++;a+=Math.abs(r.h-r.real);b+=Math.abs(g.h-r.real)
-   })
-   $('hxSurveySummary').textContent=(dirty?'Brak zapisu lokalnego · ':'')+(n?'Średni błąd bezwzględny ('+n+')    H/X '+fmt(10*a/n,1)+' mm    ·    3D '+fmt(10*b/n,1)+' mm':'Wpisz wysokość z miarki, aby porównać błędy.')
+   const stats=up=>{
+    let a=0,b=0,c=0,n=0
+    test.rows.forEach((r,i)=>{
+     const g=computed[i]
+     if(r.real===''||!g||(up!=null&&up!==r.up))return
+     if(test.rows[0].combined!=null&&!r.weight)return
+     n++;a+=Math.abs(r.h-r.real);b+=Math.abs(g.h-r.real);c+=Math.abs(r.combined-r.real)
+    })
+    if(!n)return ''
+    return (up==null?'Razem':up?'↑':'↓')+' ('+n+') '+[a,b,c].filter(Number.isFinite).map(v=>fmt(10*v/n,1)).join(' / ')
+   }
+   const total=stats(null)
+   $('hxSurveySummary').textContent=(dirty?'Brak zapisu lokalnego · ':'')+(total?
+    'Śr. |błąd| mm · H/X / 3D'+(test.rows[0].combined!=null?' / MIX':'')+'    '+[total,stats(true),stats(false)].filter(Boolean).join('     '):
+    'Do porównania wpisz miarkę przy aktywnym MIX.')
   }
   for(let i=page*perPage;i<Math.min(test.rows.length,(page+1)*perPage);i++){
    const r=test.rows[i],m=computed[i],tr=body.insertRow()
@@ -136,13 +185,15 @@ const fieldTestHX=(()=>{
     cell(fmt(r.rms,2));cell(fmt(r.spread,2));cell(fmt(r.ms/1000,1));cell(m?fmt(m.effect,1):'—')
     continue
    }
-   cell(fmt(r.angle,2));cell(fmt(r.h,1));cell(m?fmt(m.h,1):'—');cell(m?fmt((m.h-r.h)*10,1):'—')
+   cell(fmt(r.h,1));cell(m?fmt(m.h,1)+(r.spatial==null?'*':''):'—')
+   cell(r.weight?fmt(r.combined,1):'—');cell(r.weight?fmt(100*r.weight,0)+'%':'—')
    const input=document.createElement('input')
    input.inputMode='decimal';input.placeholder='—';input.value=r.real===''?'':String(r.real).replace('.',',')
    input.setAttribute('aria-label','Miarka cm, pomiar '+(i+1))
    cell('').append(input)
-   const left=cell(''),right=cell('')
+   const left=cell(''),right=cell(''),mixed=cell('')
    function errors(){
+    mixed.textContent=r.real===''||!r.weight?'—':fmt(10*(r.combined-r.real),1)
     left.textContent=r.real===''?'—':fmt(10*(r.h-r.real),1)
     right.textContent=r.real===''||!m?'—':fmt(10*(m.h-r.real),1)
    }
@@ -156,7 +207,7 @@ const fieldTestHX=(()=>{
    errors()
   }
   summary()
-  $('hxSurveyHelp').textContent=detail?'Czas od ostatniego ruchu do zapisu · wpływ samego przechyłu · XYZ przy zerze '+test.ref.map(x=>fmt(x,4)).join(' / '):'Δ = 3D − H/X · Błąd = wynik − miarka · 3D tylko do porównania · ↑ podnoszenie  ↓ opuszczanie'
+  $('hxSurveyHelp').textContent=detail?'Czas od ostatniego ruchu do zapisu · wpływ samego przechyłu · XYZ przy zerze '+test.ref.map(x=>fmt(x,4)).join(' / '):'* 3D przeliczone po serii · Średnie tylko dla wspólnych pomiarów · ↑ podnoszenie  ↓ opuszczanie'
  }
  function open(){
   selected=page=0;detail=false
@@ -172,5 +223,5 @@ const fieldTestHX=(()=>{
  $('hxSurveyNext').onclick=()=>{page++;draw()}
  $('hxSurveySeries').onchange=e=>{selected=+e.target.value;page=0;draw()}
  $('hxSurveyMode').onclick=()=>{detail=!detail;draw()}
- return {start,reset,capture,fit}
+ return {start,reset,capture,fit,adjustment,label,combine}
 })()

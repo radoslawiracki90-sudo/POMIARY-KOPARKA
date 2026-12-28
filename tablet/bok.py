@@ -6,7 +6,7 @@ def sub(a,b):
  global s
  assert s.count(a)==1,a
  s=s.replace(a,b)
-sub('4.9.16 • Bluetooth','4.9.26 • Bluetooth')
+sub('4.9.16 • Bluetooth','4.9.27 • Bluetooth')
 sub('function hxReset()',Path('bok.js').read_text()+'\nfunction hxReset()')
 sub('a=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);',
     'sensorAngles=[14,16,18].map(i=>f.getInt16(i,true)*180/32768);a=mappedAngles();')
@@ -37,7 +37,7 @@ s=s.replace('połóż płasko','wróć do poziomu').replace('przytrzymaj płasko
 sub("v=id=>+$(id).value","v=id=>window.hxPose?.[id]??+$(id).value")
 sub("let i=r=>+On(r).value*Kl","let i=r=>(window.hxPose?.[r]??+On(r).value)*Kl")
 sub("if(a&&sensorAngles)a=mappedAngles();", "leaveHX();if(a&&sensorAngles)a=mappedAngles();")
-sub("const cm=n=>ready", "reportHX(ready);poseHX(H,X,G,d,ready)\n const cm=n=>ready")
+sub("const cm=n=>ready", "reportHX(ready);poseHX(H,X,G,d,ready,correction)\n const cm=n=>ready")
 sub("show('depth',depth)", "show('depth',window.hxPose?-depth:depth)")
 sub("$('imuStatus').textContent=live?", "$('sim490').textContent=hx()?'Wysokość · cm':desk()?'Model · SIM':'Głębokość · SIM';$('imuStatus').textContent=hx()?'1 IMU':live?")
 sub(".hxm #app>main,", "")
@@ -121,4 +121,6 @@ sub('function hxReset()',Path('bok/report.js').read_text()+'\nfunction hxReset()
 sub('function clearHX(){',"function clearHX(){fieldTestHX.reset();$('hxReport').textContent='Raport z testu'")
 sub("note('Zero H/X zapisane.')","fieldTestHX.start();note('Zero H/X zapisane.')")
 sub('trackHX();logHX()', 'trackHX();logHX();fieldTestHX.capture()')
+sub("const h=ready?X*Math.sin(t)+H*(1-Math.cos(t)):0,r=", """const correction=ready?fieldTestHX.adjustment():0
+ const h=ready?X*Math.sin(t)+H*(1-Math.cos(t))+correction:0,r=""")
 Path(sys.argv[1]).write_text(s)
