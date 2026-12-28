@@ -1,5 +1,7 @@
 # Gdzie skończyliśmy
 
+**[TB216 Bok 4.9.17](TB216.md)** • W Biurku i H/X obowiązuje montaż boczny. Testy na symulowanych ramkach BLE przeszły. Pozostaje sprawdzić znak, powrót do zera i wysokość na rzeczywistym czujniku. Zachowano 4.9.16.
+
 **Najbliższy krok • [HDD](HDD.md)**
 Właściciel ma Mag 9 i sondę Echo 50. Podał 12 kHz. Szukamy gotowego odbiornika USB w jednej obudowie, bez lutowania, do 500 zł na próbę. Przed zakupem potwierdzić czułość przy 12 kHz, dostęp do surowych próbek i koszt całego toru. Najpierw test w powietrzu. Zasięg 3 m pozostaje celem do sprawdzenia.
 
